@@ -17,7 +17,7 @@ export async function copySummaryText(title, lines) {
     '='.repeat(Math.min(64, title.length + 14)),
     ...lines,
     '',
-    'Generated 100% client-side via E-Commerce Cashflow & Unit Economics Suite (educational estimate only).',
+    'Generated 100% client-side (free, zero signup) at https://wi2112.github.io/ecom-cashflow-tools/ — educational estimate only.',
   ].join('\n');
 
   try {
@@ -49,6 +49,8 @@ export function downloadCsv(filename, headers, rows) {
   const csvLines = [
     headers.map(escapeCsvCell).join(','),
     ...rows.map((row) => row.map(escapeCsvCell).join(',')),
+    '',
+    [escapeCsvCell('Generated free & 100% client-side via E-Commerce Cashflow Suite'), escapeCsvCell('https://wi2112.github.io/ecom-cashflow-tools/')].join(','),
   ];
   // UTF-8 BOM ensures Excel opens currency symbols (€, £, ¥) without mojibake
   const blob = new Blob([`\uFEFF${csvLines.join('\r\n')}`], {

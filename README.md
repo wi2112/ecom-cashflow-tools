@@ -1,5 +1,7 @@
 # E-Commerce Unit Economics & Cashflow Web Tools
 
+![E-Commerce Unit Economics & Cashflow Suite Preview](./public/assets/og-preview.jpg)
+
 > **Try It Free Live (100% Client-Side):** https://wi2112.github.io/ecom-cashflow-tools/  
 > **Share Feedback or Suggest Features:** https://github.com/wi2112/ecom-cashflow-tools/issues/new/choose
 
