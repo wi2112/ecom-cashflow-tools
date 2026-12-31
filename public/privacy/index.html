@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy (100% Client-Side) — E-Commerce Cashflow Suite</title>
+  <meta name="description" content="Read how E-Commerce Cashflow Suite protects your commercial unit economics through 100% client-side browser execution with zero server uploads of your financial inputs.">
+  <link rel="canonical" href="https://wi2112.github.io/ecom-cashflow-tools/privacy/">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../"><span class="brand-mark">EC</span><span>E-Com Cashflow Suite</span></a>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary">
+        <a href="../">Suite Hub</a>
+        <a href="../import-landed-cost/">Landed Cost</a>
+        <a href="../break-even-roas/">Break-Even ROAS</a>
+        <a href="../inventory-cashflow-ccc/">Cashflow &amp; CCC</a>
+        <a href="../max-safe-discount/">Max Safe Discount</a>
+      </nav>
+      <div class="header-controls">
+        <label class="currency-picker"><span class="sr-only">Reporting Currency</span><select id="global-currency-select" aria-label="Reporting currency"></select></label>
+        <button id="mobile-menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="prose-card">
+      <span class="eyebrow">Privacy &amp; Data Protection</span>
+      <h1>Privacy Policy (100% Client-Side Execution)</h1>
+      <p><strong>Effective Date:</strong> December 30, 2026</p>
+
+      <h2>1. Your Financial Inputs Never Leave Your Browser</h2>
+      <p>All calculations, charts, CSV downloads, and print/PDF views run <strong>100% locally inside your web browser</strong>. We do not operate a backend database, we do not require user accounts, and we never transmit your product prices, landed costs, margins, supplier terms, or cash balances to any first-party or third-party server.</p>
+
+      <h2>2. Browser Local Storage (User-Controlled)</h2>
+      <p>For convenience, the site stores your active reporting currency preference, latest calculator inputs, and temporary cross-tool Landed Cost handoffs strictly inside your own device's <code>localStorage</code>. None of these values are added to URL query strings. You can erase all saved inputs at any time using the <strong>Reset to Example</strong> button on any calculator or <strong>Clear All Locally Saved Inputs</strong> on the Suite Hub.</p>
+
+      <h2>3. Hosting Logs, Advertising &amp; Third-Party Links</h2>
+      <p>Standard static web hosting providers may record routine technical access logs (such as IP address, browser type, and requested page URL) for security and uptime protection. If display advertising (such as Google AdSense) is enabled in the future, advertising partners may use cookies subject to applicable consent banners and browser cookie controls. Clicking optional external seller resource links takes you to third-party sites governed by their own privacy policies.</p>
+
+      <h2>4. Contact &amp; Privacy Questions</h2>
+      <p>If you have questions about this privacy policy, please reach out via the contact details listed on our <a href="../about/">About page</a>.</p>
+
+      <p style="margin-top:24px;"><a class="btn" href="../">&larr; Back to Calculator Suite</a></p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 E-Commerce Cashflow Suite.</span>
+        <span><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a> · <a href="../about/">About</a></span>
+      </div>
+    </div>
+  </footer>
+  <script type="module">
+    import { initSiteChrome } from '../assets/js/ui/chrome.js';
+    initSiteChrome();
+  </script>
+</body>
+</html>

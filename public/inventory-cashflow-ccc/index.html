@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory Cashflow &amp; Cash Conversion Cycle (CCC) Simulator for E-Commerce</title>
+  <meta name="description" content="Simulate your e-commerce Cash Conversion Cycle (DIO + DSO − DPO), reorder point, 12-month cash balance trajectory, cash trough, and working capital buffer needed to avoid cash crunches while scaling.">
+  <link rel="canonical" href="https://wi2112.github.io/ecom-cashflow-tools/inventory-cashflow-ccc/">
+  <meta property="og:title" content="Inventory Cashflow &amp; Cash Conversion Cycle (CCC) Simulator">
+  <meta property="og:description" content="Model supplier deposits, lead times, payout delays, and growth rates across 12 months to uncover hidden cash crunches before placing your next purchase order.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Inventory Cashflow & Cash Conversion Cycle (CCC) Simulator",
+        "url": "https://wi2112.github.io/ecom-cashflow-tools/inventory-cashflow-ccc/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "12-month e-commerce working capital and Cash Conversion Cycle simulator covering supplier deposit splits, net terms, lead time, DIO, DSO, and reorder point."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why can a profitable e-commerce brand still run out of cash while growing?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "When sales grow 10–30% per month, you must place larger supplier deposits 30–60 days before inventory arrives and sells, while marketplace payouts arrive days later. Inventory outflows accelerate ahead of cash inflows, creating a working-capital cash trough."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is the Cash Conversion Cycle (CCC) calculated with supplier deposits?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "CCC equals DIO (Days Inventory Outstanding) + DSO (Payout Delay Days) − Effective DPO (Days Payable Outstanding). A 30% deposit paid 45 days before arrival creates a negative effective DPO of -13.5 days, lengthening your CCC by 13.5 days."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What does a negative Cash Conversion Cycle mean?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A negative CCC means customer cash enters your bank account faster than you have to pay your suppliers (for example, fast inventory turnover paired with Net-30 or Net-60 supplier terms). Growth actually generates cash rather than consuming it."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is the Reorder Point calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Reorder Point equals (Daily Unit Demand × Production & Transit Lead Time Days) + Safety Stock Units, ensuring new stock arrives before you stock out during transit delays or demand spikes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What are the fastest levers to fix a Cash Crunch alert?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Negotiate Net-30 balance terms or lower supplier deposits, shorten lead times via partial air replenishment, tighten Days Inventory Outstanding (DIO), improve unit contribution margin, or raise a dedicated working capital buffer."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../">
+        <span class="brand-mark">EC</span>
+        <span>E-Com Cashflow Suite</span>
+      </a>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary">
+        <a href="../">Suite Hub</a>
+        <a href="../import-landed-cost/">Landed Cost</a>
+        <a href="../break-even-roas/">Break-Even ROAS</a>
+        <a href="../inventory-cashflow-ccc/" aria-current="page">Cashflow &amp; CCC</a>
+        <a href="../max-safe-discount/">Max Safe Discount</a>
+      </nav>
+      <div class="header-controls">
+        <label class="currency-picker">
+          <span class="sr-only">Reporting Currency</span>
+          <select id="global-currency-select" aria-label="Reporting currency"></select>
+        </label>
+        <button id="mobile-menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-hero">
+      <span class="eyebrow">Tool 03 · Working Capital &amp; Growth Liquidity</span>
+      <h1>Inventory Cashflow &amp; Cash Conversion Cycle (CCC) Simulator</h1>
+      <p>Model supplier deposit terms, lead times, inventory coverage, and payout delays over 12 months to find your exact working capital buffer and catch growth cash crunches early.</p>
+      <div class="privacy-pill-row">
+        <span class="pill pill-brand">100% Client-Side</span>
+        <span class="pill">12-Month Cash Trajectory</span>
+        <span class="pill">CCC &amp; Reorder Point</span>
+        <span class="pill">Free 12-Month CSV &amp; PDF</span>
+      </div>
+    </section>
+
+    <div id="handoff-banner" class="handoff-banner" hidden>
+      <span data-handoff-text></span>
+      <a href="../import-landed-cost/">Edit Landed Cost &rarr;</a>
+    </div>
+
+    <div class="calc-grid">
+      <section class="card" aria-label="Cashflow Simulation Inputs">
+        <div class="card-header">
+          <h2>Growth, Supply Chain &amp; Cash Inputs</h2>
+          <button id="btn-reset" class="btn btn-ghost" type="button">Reset to Example</button>
+        </div>
+
+        <form id="cashflow-form" novalidate>
+          <p class="form-section-title">1. Demand &amp; Unit Economics</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="cf-units">Month 1 Unit Sales</label>
+              <div class="input-group">
+                <input id="cf-units" name="monthlyUnitSales" type="number" min="1" step="10" inputmode="numeric">
+                <span class="input-addon suffix">units</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-growth">Monthly Sales Growth Rate</label>
+              <div class="input-group">
+                <input id="cf-growth" name="monthlyGrowthRatePct" type="number" min="-50" max="100" step="1" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-price">Average Selling Price / Unit</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="cf-price" name="sellingPrice" type="number" min="0.01" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-cogs">Landed Unit Cost (Inventory PO)</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="cf-cogs" name="landedUnitCost" type="number" min="0.01" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-varcost">Variable Selling &amp; Ad Cost / Unit</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="cf-varcost" name="variableSellingCostPerUnit" type="number" min="0" step="0.25" inputmode="decimal">
+              </div>
+              <span class="field-hint">Fulfillment + channel/payment fees + ad CPA per unit sold.</span>
+            </div>
+            <div class="field">
+              <label for="cf-overhead">Fixed Monthly Operating Overhead</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="cf-overhead" name="monthlyFixedOverhead" type="number" min="0" step="100" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+
+          <p class="form-section-title">2. Supplier Payment Terms &amp; Lead Time</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="cf-deposit">Supplier Deposit at PO Placement</label>
+              <div class="input-group">
+                <input id="cf-deposit" name="supplierDepositPct" type="number" min="0" max="100" step="5" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-timing">Remaining Balance Payment Timing</label>
+              <select id="cf-timing" name="supplierBalanceTiming" class="standalone-select">
+                <option value="at_shipment">At Shipment / Delivery (0d credit)</option>
+                <option value="net_terms">Net Credit Terms After Receipt</option>
+              </select>
+            </div>
+            <div id="credit-days-wrap" class="field" hidden>
+              <label for="cf-credit">Supplier Net Credit Terms (DPO)</label>
+              <div class="input-group">
+                <input id="cf-credit" name="supplierCreditDays" type="number" min="0" max="180" step="5" inputmode="numeric">
+                <span class="input-addon suffix">days</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-lead">Production + Transit Lead Time</label>
+              <div class="input-group">
+                <input id="cf-lead" name="leadTimeDays" type="number" min="0" max="180" step="1" inputmode="numeric">
+                <span class="input-addon suffix">days</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="form-section-title">3. Inventory Coverage, Payout Delay &amp; Starting Cash</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="cf-dio">Target Inventory Days on Hand (DIO)</label>
+              <div class="input-group">
+                <input id="cf-dio" name="inventoryHoldingDays" type="number" min="0" max="365" step="5" inputmode="numeric">
+                <span class="input-addon suffix">days</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-dso">Marketplace / Gateway Payout Delay (DSO)</label>
+              <div class="input-group">
+                <input id="cf-dso" name="payoutDelayDays" type="number" min="0" max="120" step="1" inputmode="numeric">
+                <span class="input-addon suffix">days</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-safety">Safety Stock Buffer (for Reorder Point)</label>
+              <div class="input-group">
+                <input id="cf-safety" name="safetyStockDays" type="number" min="0" max="180" step="1" inputmode="numeric">
+                <span class="input-addon suffix">days</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cf-cash">Starting Operating Cash Balance</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="cf-cash" name="startingCash" type="number" min="0" step="500" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="card results-column" aria-label="Cashflow Simulation Results" aria-live="polite">
+        <div class="card-header">
+          <h2>Working Capital &amp; 12-Month Outlook</h2>
+          <div class="btn-row">
+            <button id="btn-copy" class="btn" type="button">Copy Summary</button>
+            <button id="btn-csv" class="btn" type="button">Export CSV</button>
+            <button id="btn-print" class="btn" type="button">Print / PDF</button>
+          </div>
+        </div>
+
+        <div id="cashflow-alerts" class="alerts-stack" hidden></div>
+
+        <div class="kpi-grid">
+          <div id="kpi-ccc-card" class="kpi-card kpi-highlight">
+            <div class="kpi-label">Cash Conversion Cycle</div>
+            <div id="kpi-ccc" class="kpi-value">—</div>
+            <div id="kpi-ccc-sub" class="kpi-sub">—</div>
+          </div>
+          <div id="kpi-buffer-card" class="kpi-card">
+            <div class="kpi-label">Extra Working Capital Needed</div>
+            <div id="kpi-buffer" class="kpi-value">—</div>
+            <div id="kpi-buffer-sub" class="kpi-sub">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Lowest Cash Trough</div>
+            <div id="kpi-trough" class="kpi-value">—</div>
+            <div id="kpi-trough-sub" class="kpi-sub">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Reorder Point (Month 1)</div>
+            <div id="kpi-rop" class="kpi-value">—</div>
+            <div id="kpi-rop-sub" class="kpi-sub">—</div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div id="cashflow-chart"></div>
+        </div>
+
+        <div class="chart-block">
+          <h3>Month-by-Month Cashflow &amp; Inventory Schedule</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th class="num">Units</th>
+                  <th class="num">Cash In</th>
+                  <th class="num">PO Out</th>
+                  <th class="num">Fixed</th>
+                  <th class="num">Net CF</th>
+                  <th class="num">End Cash</th>
+                  <th class="num">End Inv</th>
+                </tr>
+              </thead>
+              <tbody id="cashflow-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="calc-disclaimer">
+          <strong>Educational Estimate Only:</strong> Monthly time-bucket simulation models working-capital mechanics for planning and stress-testing; it excludes income taxes, debt covenants, and seasonality spikes unless modeled via growth rate. See <a href="../disclaimer/">Financial Disclaimer</a>.
+        </p>
+      </section>
+    </div>
+
+    <div data-ad-slot="cashflow-mid" hidden></div>
+
+    <section class="edu-section">
+      <article class="edu-card">
+        <h2>Understanding E-Commerce Cash Conversion Cycle (CCC) &amp; Growth Cash Crunches</h2>
+        <p>Profit on a P&amp;L statement does not equal cash in your bank account. When an e-commerce store scales quickly, supplier purchase orders must be funded for <em>future</em> higher-volume months using cash collected from <em>past</em> smaller-volume months. Tracking your Cash Conversion Cycle and simulating 12 months of deposits exposes the exact month your cash hits its trough.</p>
+
+        <h3>Exact Formulas Used</h3>
+        <div class="formula-box">
+          Effective DPO = (1 − Deposit %) × Supplier Credit Days − (Deposit % × Lead Time Days)<br>
+          Cash Conversion Cycle (CCC) = DIO (Inventory Days) + DSO (Payout Delay) − Effective DPO<br>
+          Reorder Point = ⌈Daily Demand × Lead Time Days⌉ + ⌈Daily Demand × Safety Stock Days⌉<br>
+          Monthly Net Cash Flow = Payout-Lagged Unit Contribution − Scheduled PO Deposits &amp; Balances − Fixed Overhead<br>
+          Working Capital Buffer Needed = max(0, −Lowest Projected Ending Cash)
+        </div>
+
+        <h3>Worked Example: Why 25% Monthly Growth Triggers a Cash Crunch</h3>
+        <p>Suppose a brand sells 500 units/month growing at <strong>25%/month</strong> with a positive unit net margin ($45 price − $20 selling/ad costs − $18 landed cost = +$7/unit profit), <strong>50% supplier deposit</strong>, <strong>60-day lead time</strong>, <strong>60-day inventory coverage</strong>, <strong>15-day payout lag</strong>, $3,500 monthly overhead, and $10,000 starting cash:</p>
+        <ul>
+          <li>Effective DPO is <code>-0.50 × 60 = -30 days</code> (cash leaves 30 days <em>before</em> stock even arrives), producing a long <strong>105-day CCC</strong>.</li>
+          <li>Because 50% deposits for rapidly larger Month 3–6 shipments leave the bank weeks before sales collect, ending cash plunges negative despite healthy unit margins—signaling the exact working capital buffer or Net-30 supplier terms needed before pushing ad spend harder.</li>
+        </ul>
+      </article>
+
+      <article class="edu-card">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>Why is my Effective DPO negative when I pay a 30% deposit?</summary>
+            <p>DPO (Days Payable Outstanding) measures how many days <em>after</em> receiving inventory you hold onto your cash. Paying a deposit weeks before receipt means you are financing your supplier ahead of delivery, so Effective DPO is negative and adds directly to your CCC.</p>
+          </details>
+          <details>
+            <summary>What should I enter in "Variable Selling &amp; Ad Cost / Unit"?</summary>
+            <p>Enter the sum of per-unit shipping/fulfillment, channel referral fees, payment processing fees, and average ad CPA (everything except your Landed Unit Cost and fixed monthly overhead). You can pull exact figures directly from our <a href="../break-even-roas/">Break-Even ROAS Calculator</a>.</p>
+          </details>
+          <details>
+            <summary>How do Amazon FBA 14-day bi-weekly payouts affect DSO?</summary>
+            <p>Amazon FBA typically holds funds on a 14-day rolling settlement cycle plus 2–5 days for bank transfer and any account reserve, putting typical DSO around 14–21 days. Shopify Payments is usually 2–4 days.</p>
+          </details>
+          <details>
+            <summary>Can a negative CCC really happen in e-commerce?</summary>
+            <p>Yes. Brands with fast-turning inventory (15–25 days DIO), quick Shopify payouts (2–5 days DSO), and negotiated Net-30 or Net-45 supplier terms achieve a negative CCC—meaning customer receipts fund the next purchase order automatically.</p>
+          </details>
+          <details>
+            <summary>How can I export this 12-month schedule for a lender or co-founder?</summary>
+            <p>Click <strong>Export CSV</strong> to open all 12 monthly rows directly in Excel or Google Sheets, or click <strong>Print / PDF</strong> for a clean single-page executive summary.</p>
+          </details>
+        </div>
+      </article>
+    </section>
+
+    <section id="contextual-resources" class="resources-section" aria-label="Optional Seller Resources"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <p class="footer-title">E-Commerce Unit Economics &amp; Cashflow Suite</p>
+          <p>Free, 100% client-side financial calculators built for Shopify, Amazon FBA, Etsy, and TikTok Shop US sellers.</p>
+        </div>
+        <div>
+          <p class="footer-title">Calculators</p>
+          <ul class="footer-links">
+            <li><a href="../import-landed-cost/">Import Landed Cost Calculator</a></li>
+            <li><a href="../break-even-roas/">Break-Even ROAS &amp; Net Margin</a></li>
+            <li><a href="../inventory-cashflow-ccc/">Inventory Cashflow &amp; CCC Simulator</a></li>
+            <li><a href="../max-safe-discount/">Max Safe Discount / Promo Margin</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-title">Trust &amp; Legal</p>
+          <ul class="footer-links">
+            <li><a href="../about/">About &amp; Methodology</a></li>
+            <li><a href="../disclaimer/">Financial &amp; Tax Disclaimer</a></li>
+            <li><a href="../privacy/">Privacy Policy (100% Client-Side)</a></li>
+            <li><a href="../terms/">Terms of Use</a></li>
+            <li><a href="https://github.com/wi2112/ecom-cashflow-tools/issues/new/choose" target="_blank" rel="noopener">Give Feedback / Suggest Feature</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 E-Commerce Cashflow Suite. All calculations run locally in your browser.</span>
+        <span>Educational financial estimates only — not financial, legal, tax, or customs brokerage advice.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="../assets/js/pages/cashflow-ccc.js"></script>
+</body>
+</html>

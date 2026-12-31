@@ -1,0 +1,383 @@
+{
+  "roasMargin": [
+    {
+      "name": "Standard Shopify profitable (streamlined default returns)",
+      "input": {
+        "presetId": "shopify",
+        "sellingPrice": 50,
+        "landedUnitCost": 12,
+        "shippingFulfillmentCost": 6,
+        "channelFeePct": 0,
+        "paymentFeePct": 3,
+        "paymentFixedFee": 0.30,
+        "otherVariableCost": 0.70,
+        "returnRatePct": 10,
+        "advancedEnabled": false,
+        "adInputMode": "roas",
+        "currentRoas": 2.5
+      },
+      "expected": {
+        "valid": true,
+        "netRevenue": 45.00,
+        "totalVariableCost": 19.12,
+        "contributionMargin": 25.88,
+        "breakEvenCpa": 25.88,
+        "breakEvenRoas": 1.93,
+        "netProfitPerOrder": 5.88,
+        "netMarginPctOfNet": 13.07,
+        "isProfitableBeforeAds": true
+      }
+    },
+    {
+      "name": "Advanced Accounting returns (50% restockable, $6 return ship, non-refundable payment fee)",
+      "input": {
+        "presetId": "shopify",
+        "sellingPrice": 50,
+        "landedUnitCost": 12,
+        "shippingFulfillmentCost": 6,
+        "channelFeePct": 0,
+        "paymentFeePct": 3,
+        "paymentFixedFee": 0.30,
+        "otherVariableCost": 0.70,
+        "returnRatePct": 10,
+        "advancedEnabled": true,
+        "restockableReturnPct": 50,
+        "returnShippingCost": 6.00,
+        "paymentFeeNonRefundable": true,
+        "adInputMode": "roas",
+        "currentRoas": 2.5
+      },
+      "expected": {
+        "valid": true,
+        "netRevenue": 45.00,
+        "totalVariableCost": 20.50,
+        "contributionMargin": 24.50,
+        "breakEvenCpa": 24.50,
+        "breakEvenRoas": 2.04,
+        "netProfitPerOrder": 4.50,
+        "netMarginPctOfNet": 10.00,
+        "isProfitableBeforeAds": true
+      }
+    },
+    {
+      "name": "Unprofitable before ads (negative contribution margin warning, no NaN/Infinity)",
+      "input": {
+        "presetId": "amazon_fba",
+        "sellingPrice": 20,
+        "landedUnitCost": 14,
+        "shippingFulfillmentCost": 6,
+        "channelFeePct": 15,
+        "paymentFeePct": 0,
+        "paymentFixedFee": 0,
+        "otherVariableCost": 1,
+        "returnRatePct": 5,
+        "advancedEnabled": false,
+        "adInputMode": "roas",
+        "currentRoas": 3.0
+      },
+      "expected": {
+        "valid": true,
+        "netRevenue": 19.00,
+        "contributionMargin": -4.15,
+        "breakEvenCpa": null,
+        "breakEvenRoas": null,
+        "isProfitableBeforeAds": false,
+        "requiredWarningCode": "UNPROFITABLE_BEFORE_ADS"
+      }
+    },
+    {
+      "name": "Boundary invalid input (100% return rate rejected cleanly)",
+      "input": {
+        "sellingPrice": 40,
+        "returnRatePct": 100
+      },
+      "expected": {
+        "valid": false,
+        "requiredWarningCode": "INVALID_INPUT"
+      }
+    }
+  ],
+  "landedCost": [
+    {
+      "name": "US FOB standard ocean import with 2% defects",
+      "input": {
+        "reportingCurrency": "USD",
+        "useSupplierFx": false,
+        "orderQuantity": 1000,
+        "factoryUnitCost": 8.00,
+        "originInspectionFees": 500,
+        "freightMode": "ocean",
+        "internationalFreight": 2000,
+        "cargoInsurance": 200,
+        "advancedEnabled": false,
+        "dutyBase": "FOB",
+        "customsDutyRatePct": 10,
+        "customsBrokeragePortFees": 500,
+        "domestic3plReceivingFees": 800,
+        "defectShrinkagePct": 2,
+        "targetSellingPrice": 40.00
+      },
+      "expected": {
+        "valid": true,
+        "effectiveDutyBase": "FOB",
+        "customsValuationBase": 8500.00,
+        "customsDutyTotal": 850.00,
+        "totalShipmentCost": 12850.00,
+        "sellableUnits": 980,
+        "landedCostPerSellableUnit": 13.11,
+        "defectCostImpactPerUnit": 0.26,
+        "landedCostMultiplier": 1.64,
+        "grossMarginPreviewPct": 67.22
+      }
+    },
+    {
+      "name": "EU/UK CIF customs duty base with manual CNY supplier FX (1 USD = 7.25 CNY)",
+      "input": {
+        "reportingCurrency": "USD",
+        "useSupplierFx": true,
+        "supplierCurrency": "CNY",
+        "exchangeRate": 7.25,
+        "orderQuantity": 1000,
+        "factoryUnitCost": 58.00,
+        "originInspectionFees": 3625.00,
+        "freightMode": "ocean",
+        "internationalFreight": 2000,
+        "cargoInsurance": 200,
+        "advancedEnabled": true,
+        "dutyBase": "CIF",
+        "customsDutyRatePct": 10,
+        "customsBrokeragePortFees": 500,
+        "domestic3plReceivingFees": 800,
+        "defectShrinkagePct": 0,
+        "targetSellingPrice": 35.00
+      },
+      "expected": {
+        "valid": true,
+        "effectiveDutyBase": "CIF",
+        "customsValuationBase": 10700.00,
+        "customsDutyTotal": 1070.00,
+        "totalShipmentCost": 13070.00,
+        "sellableUnits": 1000,
+        "landedCostPerSellableUnit": 13.07,
+        "landedCostMultiplier": 1.63,
+        "grossMarginPreviewPct": 62.66
+      }
+    },
+    {
+      "name": "Warning case: landed cost exceeds target retail price",
+      "input": {
+        "orderQuantity": 100,
+        "factoryUnitCost": 18.00,
+        "originInspectionFees": 200,
+        "internationalFreight": 600,
+        "cargoInsurance": 50,
+        "customsDutyRatePct": 15,
+        "customsBrokeragePortFees": 250,
+        "domestic3plReceivingFees": 200,
+        "defectShrinkagePct": 5,
+        "targetSellingPrice": 30.00
+      },
+      "expected": {
+        "valid": true,
+        "totalShipmentCost": 3400.00,
+        "sellableUnits": 95,
+        "landedCostPerSellableUnit": 35.79,
+        "requiredWarningCode": "TARGET_PRICE_BELOW_COST"
+      }
+    },
+    {
+      "name": "Boundary invalid input (100% defect rate or 0 exchange rate rejected cleanly)",
+      "input": {
+        "useSupplierFx": true,
+        "exchangeRate": 0,
+        "orderQuantity": 500,
+        "defectShrinkagePct": 100
+      },
+      "expected": {
+        "valid": false,
+        "requiredWarningCode": "INVALID_INPUT"
+      }
+    }
+  ],
+  "cashflowCcc": [
+    {
+      "name": "Steady-state profitable operation (0% growth, 30% deposit, 45d lead, 60d DIO, 0d DSO)",
+      "input": {
+        "monthlyUnitSales": 600,
+        "monthlyGrowthRatePct": 0,
+        "landedUnitCost": 10,
+        "sellingPrice": 40,
+        "variableSellingCostPerUnit": 15,
+        "supplierDepositPct": 30,
+        "supplierBalanceTiming": "at_shipment",
+        "supplierCreditDays": 0,
+        "leadTimeDays": 45,
+        "inventoryHoldingDays": 60,
+        "payoutDelayDays": 0,
+        "safetyStockDays": 15,
+        "monthlyFixedOverhead": 3000,
+        "startingCash": 20000
+      },
+      "expected": {
+        "valid": true,
+        "effectiveDpoDays": -13.5,
+        "cccDays": 73.5,
+        "safetyStockUnits": 300,
+        "reorderPointUnits": 1200,
+        "cashCrunchDetected": false,
+        "month1NetCashFlow": 6000.00,
+        "endingCashMonth12": 92000.00
+      }
+    },
+    {
+      "name": "Growth-induced Cash Crunch alert despite positive unit profit",
+      "input": {
+        "monthlyUnitSales": 500,
+        "monthlyGrowthRatePct": 25,
+        "landedUnitCost": 18,
+        "sellingPrice": 45,
+        "variableSellingCostPerUnit": 20,
+        "supplierDepositPct": 50,
+        "supplierBalanceTiming": "at_shipment",
+        "supplierCreditDays": 0,
+        "leadTimeDays": 60,
+        "inventoryHoldingDays": 60,
+        "payoutDelayDays": 15,
+        "safetyStockDays": 15,
+        "monthlyFixedOverhead": 3500,
+        "startingCash": 10000
+      },
+      "expected": {
+        "valid": true,
+        "effectiveDpoDays": -30.0,
+        "cccDays": 105.0,
+        "cashCrunchDetected": true,
+        "requiredWarningCode": "CASH_CRUNCH"
+      }
+    },
+    {
+      "name": "Favorable Negative CCC with Net-45 supplier credit and fast turnover",
+      "input": {
+        "monthlyUnitSales": 900,
+        "monthlyGrowthRatePct": 5,
+        "landedUnitCost": 10,
+        "sellingPrice": 35,
+        "variableSellingCostPerUnit": 14,
+        "supplierDepositPct": 0,
+        "supplierBalanceTiming": "net_terms",
+        "supplierCreditDays": 45,
+        "leadTimeDays": 15,
+        "inventoryHoldingDays": 20,
+        "payoutDelayDays": 5,
+        "safetyStockDays": 7,
+        "monthlyFixedOverhead": 2000,
+        "startingCash": 15000
+      },
+      "expected": {
+        "valid": true,
+        "effectiveDpoDays": 45.0,
+        "cccDays": -20.0,
+        "cashCrunchDetected": false,
+        "requiredWarningCode": "FAVORABLE_NEGATIVE_CCC"
+      }
+    },
+    {
+      "name": "Boundary invalid input (0 monthly unit sales)",
+      "input": {
+        "monthlyUnitSales": 0
+      },
+      "expected": {
+        "valid": false,
+        "requiredWarningCode": "INVALID_INPUT"
+      }
+    }
+  ],
+  "promoDiscount": [
+    {
+      "name": "Standard 20% off promo with 0% break-even floor",
+      "input": {
+        "regularPrice": 100,
+        "landedUnitCost": 25,
+        "shippingFulfillmentCost": 5,
+        "variableFeePct": 5,
+        "fixedTransactionFee": 0,
+        "adCpaPerOrder": 15,
+        "minProfitFloorMode": "margin_pct",
+        "minProfitFloorValue": 0,
+        "promoType": "percent_off",
+        "proposedDiscountPct": 20
+      },
+      "expected": {
+        "valid": true,
+        "baselineMargin": 50.00,
+        "minSafePrice": 47.37,
+        "maxSafeDiscountPct": 52.63,
+        "promoContributionPerOrder": 31.00,
+        "promoMarginPct": 38.75,
+        "requiredVolumeLiftPct": 61.29,
+        "inDangerZone": false
+      }
+    },
+    {
+      "name": "Multi-unit bundle amortizes shipping and CPA (2-pack for $100)",
+      "input": {
+        "regularPrice": 60,
+        "landedUnitCost": 15,
+        "shippingFulfillmentCost": 6,
+        "variableFeePct": 3,
+        "fixedTransactionFee": 0.30,
+        "adCpaPerOrder": 12,
+        "minProfitFloorMode": "margin_pct",
+        "minProfitFloorValue": 10,
+        "promoType": "bundle",
+        "bundleBuyQty": 2,
+        "bundleOfferPrice": 100,
+        "bundleExtraShippingPerUnit": 2
+      },
+      "expected": {
+        "valid": true,
+        "baselineMargin": 24.90,
+        "promoContributionPerOrder": 46.70,
+        "promoContributionPerUnit": 23.35,
+        "promoMarginPct": 46.70,
+        "requiredVolumeLiftPct": 6.64,
+        "inDangerZone": false
+      }
+    },
+    {
+      "name": "Margin Danger Zone alert when discount causes loss per sale",
+      "input": {
+        "regularPrice": 50,
+        "landedUnitCost": 20,
+        "shippingFulfillmentCost": 6,
+        "variableFeePct": 5,
+        "fixedTransactionFee": 0.30,
+        "adCpaPerOrder": 10,
+        "minProfitFloorMode": "margin_pct",
+        "minProfitFloorValue": 0,
+        "promoType": "percent_off",
+        "proposedDiscountPct": 40
+      },
+      "expected": {
+        "valid": true,
+        "promoContributionPerOrder": -7.80,
+        "requiredVolumeLiftPct": null,
+        "inDangerZone": true,
+        "isLossPerSale": true,
+        "requiredWarningCode": "MARGIN_DANGER_ZONE"
+      }
+    },
+    {
+      "name": "Boundary invalid input (100% discount rejected cleanly)",
+      "input": {
+        "regularPrice": 50,
+        "promoType": "percent_off",
+        "proposedDiscountPct": 100
+      },
+      "expected": {
+        "valid": false,
+        "requiredWarningCode": "INVALID_INPUT"
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+name: Bug or Formula Discrepancy Report
+description: Report a calculation mismatch, UI glitch, mobile layout issue, or broken export.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Affected calculator
+      options:
+        - Import Landed Cost Calculator
+        - Break-Even ROAS & Net Margin Calculator
+        - Inventory Cashflow & CCC Simulator
+        - Max Safe Discount / Promo Margin Calculator
+        - Suite Hub / Navigation / Exports
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Inputs entered (or steps to reproduce)
+      placeholder: "Selling price: $49.99, COGS: $12.75, Return rate: 10%..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected result vs. Actual result
+      placeholder: "Expected Break-Even ROAS to be ..., saw ..."
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser & Device (optional)
+      placeholder: "Chrome Desktop, Safari iOS 390px, Edge Windows..."

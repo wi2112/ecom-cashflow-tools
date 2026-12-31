@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Break-Even ROAS &amp; Net Margin Calculator (Shopify, Amazon FBA, Etsy, TikTok Shop)</title>
+  <meta name="description" content="Calculate your exact return-adjusted Break-Even ROAS, maximum allowable CPA, contribution margin, and net profit per order across Shopify, Amazon FBA, Etsy, and TikTok Shop US. 100% free &amp; client-side.">
+  <link rel="canonical" href="https://wi2112.github.io/ecom-cashflow-tools/break-even-roas/">
+  <meta property="og:title" content="Break-Even ROAS &amp; Net Margin Calculator for E-Commerce Sellers">
+  <meta property="og:description" content="Banker-grade return-adjusted Break-Even ROAS, max CPA, and net margin calculator with editable channel presets and free CSV/PDF export.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Break-Even ROAS & Net Margin Calculator",
+        "url": "https://wi2112.github.io/ecom-cashflow-tools/break-even-roas/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "Client-side e-commerce calculator for return-adjusted contribution margin, break-even ROAS, maximum allowable CPA, and net margin."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is Break-Even ROAS calculated with product returns?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Because ad platforms report ROAS against gross order value, Break-Even ROAS equals Gross Selling Price divided by Return-Adjusted Contribution Margin per gross order. Return-adjusted contribution margin deducts expected refunds, effective landed COGS, outbound shipping, return handling, and platform/payment fees."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the difference between Break-Even ROAS and Target ROAS?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Break-Even ROAS is the exact ad return where your net profit per order equals $0 after all variable costs. Target ROAS must be higher than Break-Even ROAS to cover fixed overhead and generate net profit."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why do payment processing fees matter on refunded orders?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Major processors like Shopify Payments and Stripe do not refund the original 2.9% + $0.30 processing fee when you refund a customer. Enabling Advanced Accounting models non-refundable processing fees and non-restockable return losses accurately."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I edit the Shopify, Amazon FBA, Etsy, and TikTok Shop fee presets?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Selecting a preset pre-fills representative baseline fee rates, and every percentage and fixed dollar field remains fully editable to match your exact plan, category referral tier, or creator affiliate commission."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my margin and cost data sent to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Every calculation and export runs 100% client-side in your browser. Your financial figures are never sent to any external server or analytics payload."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../">
+        <span class="brand-mark">EC</span>
+        <span>E-Com Cashflow Suite</span>
+      </a>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary">
+        <a href="../">Suite Hub</a>
+        <a href="../import-landed-cost/">Landed Cost</a>
+        <a href="../break-even-roas/" aria-current="page">Break-Even ROAS</a>
+        <a href="../inventory-cashflow-ccc/">Cashflow &amp; CCC</a>
+        <a href="../max-safe-discount/">Max Safe Discount</a>
+      </nav>
+      <div class="header-controls">
+        <label class="currency-picker">
+          <span class="sr-only">Reporting Currency</span>
+          <select id="global-currency-select" aria-label="Reporting currency"></select>
+        </label>
+        <button id="mobile-menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-hero">
+      <span class="eyebrow">Tool 01 · Paid Acquisition Unit Economics</span>
+      <h1>Break-Even ROAS &amp; Net Margin Calculator</h1>
+      <p>Find the exact minimum ROAS and maximum allowable CPA required to stay profitable after landed COGS, shipping, channel &amp; payment fees, and product returns.</p>
+      <div class="privacy-pill-row">
+        <span class="pill pill-brand">100% Client-Side</span>
+        <span class="pill">Return-Adjusted Math</span>
+        <span class="pill">Editable Channel Presets</span>
+        <span class="pill">Free CSV &amp; PDF Export</span>
+      </div>
+    </section>
+
+    <div id="handoff-banner" class="handoff-banner" hidden>
+      <span data-handoff-text></span>
+      <a href="../import-landed-cost/">Edit Landed Cost &rarr;</a>
+    </div>
+
+    <div class="calc-grid">
+      <section class="card" aria-label="Calculator Inputs">
+        <div class="card-header">
+          <h2>Product &amp; Channel Inputs</h2>
+          <button id="btn-reset" class="btn btn-ghost" type="button">Reset to Example</button>
+        </div>
+
+        <form id="roas-form" novalidate>
+          <p class="form-section-title">1. Sales Channel Preset (Editable Estimate)</p>
+          <div class="field">
+            <label for="roas-preset">Marketplace / Channel Preset</label>
+            <select id="roas-preset" name="presetId" class="standalone-select"></select>
+            <span id="preset-note" class="field-hint"></span>
+          </div>
+
+          <p class="form-section-title">2. Revenue &amp; Core Unit Costs</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="roas-price">Selling Price (Gross AOV)</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="roas-price" name="sellingPrice" type="number" min="0.01" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="roas-cogs">Landed Unit Cost (COGS)</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="roas-cogs" name="landedUnitCost" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+              <span class="field-hint">Need true landed COGS? <a href="../import-landed-cost/">Calculate it first</a>.</span>
+            </div>
+            <div class="field">
+              <label for="roas-ship">Shipping &amp; Fulfillment / Order</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="roas-ship" name="shippingFulfillmentCost" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="roas-other">Other Variable Cost (Packaging, Inserts)</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="roas-other" name="otherVariableCost" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+
+          <p class="form-section-title">3. Platform Fees &amp; Return Rate</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="roas-chfee">Channel / Referral Fee</label>
+              <div class="input-group">
+                <input id="roas-chfee" name="channelFeePct" type="number" min="0" max="99.99" step="0.1" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="roas-paypct">Payment Processing Fee</label>
+              <div class="input-group">
+                <input id="roas-paypct" name="paymentFeePct" type="number" min="0" max="99.99" step="0.1" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="roas-payfix">Fixed Payment / Listing Fee</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="roas-payfix" name="paymentFixedFee" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="roas-return">Expected Return / Refund Rate</label>
+              <div class="input-group">
+                <input id="roas-return" name="returnRatePct" type="number" min="0" max="99.99" step="0.5" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="form-section-title">4. Current or Target Ad Performance</p>
+          <div class="segmented" role="group" aria-label="Ad performance input mode">
+            <button type="button" data-ad-mode="roas" class="active">Enter Current / Target ROAS</button>
+            <button type="button" data-ad-mode="cpa">Enter Current / Target CPA</button>
+          </div>
+          <div class="field-grid" style="margin-top:10px;">
+            <div id="ad-roas-wrap" class="field">
+              <label for="roas-current">Current / Target ROAS</label>
+              <div class="input-group">
+                <input id="roas-current" name="currentRoas" type="number" min="0.01" step="0.1" inputmode="decimal">
+                <span class="input-addon suffix">x</span>
+              </div>
+            </div>
+            <div id="ad-cpa-wrap" class="field" hidden>
+              <label for="roas-cpa">Current / Target Ad Spend per Order (CPA)</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="roas-cpa" name="currentCpa" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+
+          <div class="advanced-panel">
+            <label class="advanced-toggle-row">
+              <span>
+                <strong>Advanced Accounting (Return Leakage)</strong>
+                <small>Model unsellable returned stock, return shipping labels &amp; non-refundable Stripe/Shopify fees</small>
+              </span>
+              <input type="checkbox" name="advancedEnabled" aria-label="Enable Advanced Accounting">
+            </label>
+            <div id="advanced-body" class="advanced-body" hidden>
+              <div class="field-grid two-col">
+                <div class="field">
+                  <label for="roas-restock">Restockable Returned Units</label>
+                  <div class="input-group">
+                    <input id="roas-restock" name="restockableReturnPct" type="number" min="0" max="100" step="5" inputmode="decimal">
+                    <span class="input-addon suffix">%</span>
+                  </div>
+                  <span class="field-hint">0% = damaged/consumable total loss; 100% = fully resold.</span>
+                </div>
+                <div class="field">
+                  <label for="roas-retship">Return Shipping &amp; Inspection / Return</label>
+                  <div class="input-group">
+                    <span class="input-addon" data-currency-symbol>$</span>
+                    <input id="roas-retship" name="returnShippingCost" type="number" min="0" step="0.25" inputmode="decimal">
+                  </div>
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" name="paymentFeeNonRefundable">
+                <span>Payment processing fees are <strong>non-refundable</strong> on refunded orders (standard for Shopify Payments &amp; Stripe).</span>
+              </label>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="card results-column" aria-label="Calculation Results" aria-live="polite">
+        <div class="card-header">
+          <h2>Unit Economics Dashboard</h2>
+          <div class="btn-row">
+            <button id="btn-copy" class="btn" type="button">Copy Summary</button>
+            <button id="btn-csv" class="btn" type="button">Export CSV</button>
+            <button id="btn-print" class="btn" type="button">Print / PDF</button>
+          </div>
+        </div>
+
+        <div id="roas-alerts" class="alerts-stack" hidden></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-highlight">
+            <div class="kpi-label">Break-Even ROAS</div>
+            <div id="kpi-be-roas" class="kpi-value">—</div>
+            <div class="kpi-sub">Minimum gross ROAS to break even</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Max Allowable CPA</div>
+            <div id="kpi-be-cpa" class="kpi-value">—</div>
+            <div class="kpi-sub">Net Rev: <span id="kpi-net-rev">—</span></div>
+          </div>
+          <div id="kpi-cm-card" class="kpi-card">
+            <div class="kpi-label">Contribution Margin</div>
+            <div id="kpi-cm" class="kpi-value">—</div>
+            <div id="kpi-cm-sub" class="kpi-sub">—</div>
+          </div>
+          <div id="kpi-np-card" class="kpi-card">
+            <div class="kpi-label">Net Profit / Order</div>
+            <div id="kpi-np" class="kpi-value">—</div>
+            <div id="kpi-np-sub" class="kpi-sub">—</div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div id="roas-chart"></div>
+        </div>
+
+        <div class="chart-block">
+          <h3>Itemized Per-Order Ledger (Reconciled)</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Line Item</th>
+                  <th class="num">Per Order</th>
+                  <th class="num">% of Gross</th>
+                </tr>
+              </thead>
+              <tbody id="roas-breakdown-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <h3>ROAS Sensitivity Matrix</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ROAS</th>
+                  <th class="num">Ad CPA</th>
+                  <th class="num">Net Profit</th>
+                  <th class="num">Net Margin</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="roas-sensitivity-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="calc-disclaimer">
+          <strong>Educational Estimate Only:</strong> Channel fee presets are representative estimates and not live marketplace feeds. Results do not constitute financial, accounting, or tax advice. See our <a href="../disclaimer/">Financial Disclaimer</a>.
+        </p>
+      </section>
+    </div>
+
+    <div data-ad-slot="roas-mid" hidden></div>
+
+    <section class="edu-section">
+      <article class="edu-card">
+        <h2>How Break-Even ROAS &amp; Return-Adjusted Margin Work</h2>
+        <p>Most basic ROAS calculators divide selling price by naive gross profit (<code>Price − Factory Cost</code>). In real e-commerce operations, that overstates allowable ad spend by 20–40% because it ignores outbound shipping, payment fees, marketplace commissions, and product returns. Ad platforms like Meta, Google, and TikTok measure ROAS on <strong>gross order value</strong>, so your break-even math must reconcile every variable cost against a single gross order acquired.</p>
+
+        <h3>Exact Formulas Used</h3>
+        <div class="formula-box">
+          Return-Adjusted Net Revenue = Selling Price × (1 − Return Rate)<br>
+          Effective COGS = Landed Unit Cost × (1 − Return Rate × Restockable %)<br>
+          Contribution Margin = Net Revenue − (Effective COGS + Outbound Shipping + Return Handling + Channel Fee + Payment Fee + Other Variable)<br>
+          Break-Even CPA = Contribution Margin (when &gt; 0)<br>
+          Break-Even ROAS = Gross Selling Price ÷ Contribution Margin<br>
+          Net Profit per Order = Contribution Margin − Actual Ad Spend (CPA)
+        </div>
+
+        <h3>Step-by-Step Worked Example</h3>
+        <p>Suppose you sell a product on Shopify for <strong>$50.00</strong> with a true landed cost of <strong>$12.00</strong>, outbound shipping of <strong>$6.00</strong>, payment processing of <strong>3.0% + $0.30</strong>, packaging of <strong>$0.70</strong>, and a <strong>10% return rate</strong>:</p>
+        <ul>
+          <li><strong>Streamlined Default (returns restockable):</strong> Net Revenue = $45.00. Variable costs = $10.80 effective COGS + $6.00 shipping + $1.62 payment fee + $0.70 packaging = <strong>$19.12</strong>. Contribution Margin = <strong>$25.88</strong>, giving a Break-Even ROAS of <code>$50.00 ÷ $25.88 = 1.93x</code>.</li>
+          <li><strong>Advanced Accounting (50% restockable, $6 return label, non-refundable payment fee):</strong> Effective COGS rises to $11.40, return shipping adds $0.60/gross order, and non-refundable payment fees stay $1.80. Total variable cost jumps to <strong>$20.50</strong>, trimming Contribution Margin to <strong>$24.50</strong> and raising Break-Even ROAS to <strong>2.04x</strong>.</li>
+        </ul>
+
+        <h3>Connect the Rest of Your Unit Economics</h3>
+        <p>Not sure of your real landed cost? Start with the <a href="../import-landed-cost/">Import Landed Cost Calculator</a>. Planning a BFCM sale? Stress-test your offer in the <a href="../max-safe-discount/">Max Safe Discount Calculator</a>. Scaling ad spend fast? Model supplier deposits in the <a href="../inventory-cashflow-ccc/">Inventory Cashflow &amp; CCC Simulator</a>.</p>
+      </article>
+
+      <article class="edu-card">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>Why is Break-Even ROAS calculated using Gross Selling Price in the numerator?</summary>
+            <p>Ad platforms (Meta Ads, Google Shopping, TikTok Ads) track conversion revenue at checkout before returns happen. Dividing Gross Selling Price by your return-adjusted Contribution Margin gives the exact ROAS number you need to see inside Ads Manager to break even in your bank account.</p>
+          </details>
+          <details>
+            <summary>What if my Contribution Margin is negative?</summary>
+            <p>A negative Contribution Margin means you lose money on every order before spending a single dollar on ads. No ROAS target can fix negative unit economics—you must raise prices, lower landed cost or fulfillment spend, or cut return rates first.</p>
+          </details>
+          <details>
+            <summary>Does Break-Even ROAS cover monthly fixed overhead (apps, team, rent)?</summary>
+            <p>No. Break-Even ROAS is calculated at the contribution-margin level (order variable profitability). Your target blended ROAS must exceed Break-Even ROAS by enough margin to fund fixed monthly overhead and target net profit.</p>
+          </details>
+          <details>
+            <summary>How do I include TikTok Shop affiliate commissions or Amazon FBA storage?</summary>
+            <p>Add your creator affiliate commission percentage directly into the editable <strong>Channel / Referral Fee (%)</strong> input, and include average per-unit FBA storage or prep charges in <strong>Other Variable Cost</strong>.</p>
+          </details>
+          <details>
+            <summary>Is my saved input data private?</summary>
+            <p>Yes. Your latest inputs are stored only in your browser's local storage for convenience and can be wiped anytime with <strong>Reset to Example</strong>. Nothing is transmitted to any external server.</p>
+          </details>
+        </div>
+      </article>
+    </section>
+
+    <section id="contextual-resources" class="resources-section" aria-label="Optional Seller Resources"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <p class="footer-title">E-Commerce Unit Economics &amp; Cashflow Suite</p>
+          <p>Free, 100% client-side financial calculators built for Shopify, Amazon FBA, Etsy, and TikTok Shop US sellers.</p>
+        </div>
+        <div>
+          <p class="footer-title">Calculators</p>
+          <ul class="footer-links">
+            <li><a href="../import-landed-cost/">Import Landed Cost Calculator</a></li>
+            <li><a href="../break-even-roas/">Break-Even ROAS &amp; Net Margin</a></li>
+            <li><a href="../inventory-cashflow-ccc/">Inventory Cashflow &amp; CCC Simulator</a></li>
+            <li><a href="../max-safe-discount/">Max Safe Discount / Promo Margin</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-title">Trust &amp; Legal</p>
+          <ul class="footer-links">
+            <li><a href="../about/">About &amp; Methodology</a></li>
+            <li><a href="../disclaimer/">Financial &amp; Tax Disclaimer</a></li>
+            <li><a href="../privacy/">Privacy Policy (100% Client-Side)</a></li>
+            <li><a href="../terms/">Terms of Use</a></li>
+            <li><a href="https://github.com/wi2112/ecom-cashflow-tools/issues/new/choose" target="_blank" rel="noopener">Give Feedback / Suggest Feature</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 E-Commerce Cashflow Suite. All calculations run locally in your browser.</span>
+        <span>Educational financial estimates only — not financial, legal, tax, or customs brokerage advice.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="../assets/js/pages/roas.js"></script>
+</body>
+</html>

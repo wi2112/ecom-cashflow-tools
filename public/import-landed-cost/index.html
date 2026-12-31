@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import Landed Cost Calculator per SKU (FOB &amp; CIF Duties, Freight, 3PL, Manual FX)</title>
+  <meta name="description" content="Calculate true landed cost per sellable SKU including factory unit price, manual CNY/EUR FX conversion, ocean/air freight, insurance, FOB or CIF customs tariffs, brokerage, 3PL receiving, and defect rate.">
+  <link rel="canonical" href="https://wi2112.github.io/ecom-cashflow-tools/import-landed-cost/">
+  <meta property="og:title" content="Import Landed Cost Calculator for Global E-Commerce Importers">
+  <meta property="og:description" content="Compute exact per-SKU landed cost across factory, freight, insurance, FOB/CIF tariffs, 3PL receiving, and shrinkage—then carry it directly into Break-Even ROAS.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Import Landed Cost Calculator",
+        "url": "https://wi2112.github.io/ecom-cashflow-tools/import-landed-cost/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "Client-side import landed cost per SKU calculator supporting FOB vs CIF customs duty bases, manual supplier currency FX conversion, and shrinkage allocation."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is the difference between FOB and CIF customs duty calculation?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "US Customs and Border Protection (CBP) typically assesses tariffs on the FOB transaction value (factory goods plus origin charges), whereas the EU, UK, and many other countries assess customs duties on the CIF value (goods + international freight + cargo insurance). You can toggle between FOB and CIF inside Advanced Accounting."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why divide total shipment cost by sellable units instead of ordered units?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "If 2% of an import shipment arrives damaged or fails QC inspection, the remaining 98% of sellable units must absorb 100% of the factory, freight, duty, and receiving outlay. Dividing by sellable units gives your true inventory unit cost."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I calculate landed cost when my factory quotes in CNY or EUR?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Enable Supplier Currency Conversion (Manual FX), choose your supplier currency (e.g., CNY), and enter your wire exchange rate (such as 1 USD = 7.25 CNY). The calculator converts factory and origin expenses into your reporting currency 100% offline."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is a typical Landed Cost Multiplier for ocean vs. air imports?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ocean freight imports typically land at 1.25x to 1.65x the factory unit price depending on tariff rates and cargo volume, while heavy or bulky air shipments can exceed 1.8x to 2.5x factory cost."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I send my computed Landed Cost straight into the Break-Even ROAS calculator?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Use the one-click handoff buttons below the results table to send your exact landed cost per sellable unit privately via browser storage into Break-Even ROAS, Max Safe Discount, or Inventory Cashflow & CCC."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../">
+        <span class="brand-mark">EC</span>
+        <span>E-Com Cashflow Suite</span>
+      </a>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary">
+        <a href="../">Suite Hub</a>
+        <a href="../import-landed-cost/" aria-current="page">Landed Cost</a>
+        <a href="../break-even-roas/">Break-Even ROAS</a>
+        <a href="../inventory-cashflow-ccc/">Cashflow &amp; CCC</a>
+        <a href="../max-safe-discount/">Max Safe Discount</a>
+      </nav>
+      <div class="header-controls">
+        <label class="currency-picker">
+          <span class="sr-only">Reporting Currency</span>
+          <select id="global-currency-select" aria-label="Reporting currency"></select>
+        </label>
+        <button id="mobile-menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-hero">
+      <span class="eyebrow">Tool 02 · Sourcing &amp; Inventory Valuation</span>
+      <h1>Import Landed Cost Calculator (Per SKU)</h1>
+      <p>Roll factory unit cost, manual supplier FX, ocean or air freight, insurance, FOB/CIF tariffs, brokerage, 3PL receiving, and defect shrinkage into one exact cost per sellable unit.</p>
+      <div class="privacy-pill-row">
+        <span class="pill pill-brand">100% Client-Side</span>
+        <span class="pill">FOB (US) &amp; CIF (EU/UK) Modes</span>
+        <span class="pill">Manual CNY/EUR FX Converter</span>
+        <span class="pill">1-Click Handoff to ROAS</span>
+      </div>
+    </section>
+
+    <div class="calc-grid">
+      <section class="card" aria-label="Shipment Inputs">
+        <div class="card-header">
+          <h2>Shipment &amp; Tariff Inputs</h2>
+          <button id="btn-reset" class="btn btn-ghost" type="button">Reset to Example</button>
+        </div>
+
+        <form id="landed-form" novalidate>
+          <p class="form-section-title">1. Purchase Order &amp; Factory Pricing</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="lc-qty">Order Quantity (Units)</label>
+              <div class="input-group">
+                <input id="lc-qty" name="orderQuantity" type="number" min="1" step="1" inputmode="numeric">
+                <span class="input-addon suffix">units</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="lc-unit">Factory Unit Cost</label>
+              <div class="input-group">
+                <span class="input-addon" data-factory-currency data-currency-symbol>$</span>
+                <input id="lc-unit" name="factoryUnitCost" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="lc-origin">Origin, QC Inspection &amp; Tooling</label>
+              <div class="input-group">
+                <span class="input-addon" data-factory-currency data-currency-symbol>$</span>
+                <input id="lc-origin" name="originInspectionFees" type="number" min="0" step="1" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="lc-defect">Defect / Shrinkage Buffer</label>
+              <div class="input-group">
+                <input id="lc-defect" name="defectShrinkagePct" type="number" min="0" max="99.99" step="0.5" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="advanced-panel" style="margin-top:12px;">
+            <label class="advanced-toggle-row">
+              <span>
+                <strong>Supplier Currency Conversion (Manual FX)</strong>
+                <small>Enter factory &amp; origin quotes in CNY, EUR, GBP, etc. with your own bank/wire rate</small>
+              </span>
+              <input type="checkbox" name="useSupplierFx" aria-label="Enable manual supplier FX conversion">
+            </label>
+            <div id="fx-panel-body" class="advanced-body" hidden>
+              <div class="field-grid two-col">
+                <div class="field">
+                  <label for="lc-supcur">Supplier Currency Code</label>
+                  <div class="input-group">
+                    <input id="lc-supcur" name="supplierCurrency" type="text" maxlength="5" placeholder="CNY">
+                  </div>
+                </div>
+                <div class="field">
+                  <label id="fx-rate-label" for="lc-fxrate">Manual Exchange Rate (1 USD = ? CNY)</label>
+                  <div class="input-group">
+                    <input id="lc-fxrate" name="exchangeRate" type="number" min="0.0001" step="0.01" inputmode="decimal">
+                  </div>
+                </div>
+              </div>
+              <p id="fx-live-preview" class="field-hint" style="margin:8px 0 0;"></p>
+            </div>
+          </div>
+
+          <p class="form-section-title">2. International Freight &amp; Insurance</p>
+          <div class="segmented" role="group" aria-label="Freight mode">
+            <button type="button" data-freight-mode="ocean" class="active">Ocean Freight (FCL / LCL)</button>
+            <button type="button" data-freight-mode="air">Air Freight / Express</button>
+          </div>
+          <div class="field-grid two-col" style="margin-top:10px;">
+            <div class="field">
+              <label for="lc-freight">International Freight Total</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="lc-freight" name="internationalFreight" type="number" min="0" step="10" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="lc-ins">Cargo / Marine Insurance</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="lc-ins" name="cargoInsurance" type="number" min="0" step="5" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+
+          <p class="form-section-title">3. Customs Duties, Brokerage &amp; 3PL Receiving</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="lc-duty">Customs Duty / Tariff Rate</label>
+              <div class="input-group">
+                <input id="lc-duty" name="customsDutyRatePct" type="number" min="0" max="100" step="0.1" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="lc-broker">Brokerage, Port, ISF &amp; Drayage</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="lc-broker" name="customsBrokeragePortFees" type="number" min="0" step="10" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="lc-3pl">Domestic Trucking &amp; 3PL Receiving</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="lc-3pl" name="domestic3plReceivingFees" type="number" min="0" step="10" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="lc-retail">Target Retail Price (Optional Check)</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="lc-retail" name="targetSellingPrice" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+
+          <div class="advanced-panel">
+            <label class="advanced-toggle-row">
+              <span>
+                <strong>Advanced Accounting (Customs Valuation Base)</strong>
+                <small>Defaults to FOB (US CBP). Toggle to switch to CIF (EU, UK &amp; international customs)</small>
+              </span>
+              <input type="checkbox" name="advancedEnabled" aria-label="Enable Advanced Customs Valuation">
+            </label>
+            <div id="advanced-body" class="advanced-body" hidden>
+              <div class="field">
+                <label for="lc-dutybase">Customs Duty Valuation Basis</label>
+                <select id="lc-dutybase" name="dutyBase" class="standalone-select">
+                  <option value="FOB">FOB — Factory Goods + Origin Charges (US CBP Standard)</option>
+                  <option value="CIF">CIF — FOB + International Freight + Insurance (EU / UK Standard)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="card results-column" aria-label="Landed Cost Results" aria-live="polite">
+        <div class="card-header">
+          <h2>Landed Cost Summary</h2>
+          <div class="btn-row">
+            <button id="btn-copy" class="btn" type="button">Copy Summary</button>
+            <button id="btn-csv" class="btn" type="button">Export CSV</button>
+            <button id="btn-print" class="btn" type="button">Print / PDF</button>
+          </div>
+        </div>
+
+        <div id="landed-alerts" class="alerts-stack" hidden></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-highlight">
+            <div class="kpi-label">True Landed Cost / Unit</div>
+            <div id="kpi-landed-unit" class="kpi-value">—</div>
+            <div id="kpi-landed-sub" class="kpi-sub">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Shipment Outlay</div>
+            <div id="kpi-total-shipment" class="kpi-value">—</div>
+            <div id="kpi-sellable-sub" class="kpi-sub">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Landed Multiplier</div>
+            <div id="kpi-multiplier" class="kpi-value">—</div>
+            <div id="kpi-duty-sub" class="kpi-sub">—</div>
+          </div>
+          <div id="kpi-gm-card" class="kpi-card">
+            <div class="kpi-label">Gross Margin Preview</div>
+            <div id="kpi-gross-margin" class="kpi-value">—</div>
+            <div id="kpi-gross-sub" class="kpi-sub">—</div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div id="landed-chart"></div>
+        </div>
+
+        <div class="chart-block">
+          <h3>7-Line Reconciled Cost Breakdown</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Cost Category</th>
+                  <th class="num">Total</th>
+                  <th class="num">/ Sellable Unit</th>
+                  <th class="num">Share</th>
+                </tr>
+              </thead>
+              <tbody id="landed-breakdown-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="handoff-box">
+          <h3>Next Step: Carry This Landed Cost Forward (1 Click)</h3>
+          <p>Pass your exact True Landed Cost per Sellable Unit privately via browser storage into the next calculator—nothing is exposed in URLs.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" data-handoff-target="roas">Use in Break-Even ROAS &rarr;</button>
+            <button type="button" class="btn" data-handoff-target="promo">Use in Max Safe Discount &rarr;</button>
+            <button type="button" class="btn" data-handoff-target="cashflow">Use in Cashflow &amp; CCC &rarr;</button>
+          </div>
+        </div>
+
+        <p class="calc-disclaimer">
+          <strong>Educational Estimate Only:</strong> Actual customs duties depend on HTS classification, Section 301/reciprocal tariffs, MPF/HMF rules, and broker schedules. Confirm final duty liability with a licensed customs broker. See <a href="../disclaimer/">Financial &amp; Customs Disclaimer</a>.
+        </p>
+      </section>
+    </div>
+
+    <div data-ad-slot="landed-mid" hidden></div>
+
+    <section class="edu-section">
+      <article class="edu-card">
+        <h2>How True Import Landed Cost per Sellable Unit Is Calculated</h2>
+        <p>Using factory EXW/FOB unit quotes inside your ad or pricing spreadsheets is one of the most expensive mistakes in e-commerce. Freight, insurance, import tariffs, drayage, 3PL receiving, and defective units routinely add <strong>25% to 75%</strong> on top of factory price.</p>
+
+        <h3>Exact Formulas Used</h3>
+        <div class="formula-box">
+          FOB Customs Value = (Order Qty × Factory Unit Cost) + Origin/Inspection Fees<br>
+          CIF Customs Value = FOB Customs Value + International Freight + Cargo Insurance<br>
+          Customs Duty = (FOB or CIF Customs Value) × Duty Rate %<br>
+          Total Shipment Cost = Factory + Origin + Freight + Insurance + Duty + Brokerage + Domestic/3PL<br>
+          Sellable Units = Order Qty × (1 − Defect/Shrinkage %)<br>
+          True Landed Cost / Sellable Unit = Total Shipment Cost ÷ Sellable Units
+        </div>
+
+        <h3>Step-by-Step Worked Example (US FOB vs. EU CIF)</h3>
+        <p>Consider importing <strong>1,000 units</strong> at <strong>$8.00/unit</strong> factory price ($8,000), $500 origin QC, $2,000 ocean freight, $200 insurance, <strong>10% tariff</strong>, $500 brokerage/port, $800 domestic 3PL receiving, and a <strong>2% defect rate</strong> (980 sellable units):</p>
+        <ul>
+          <li><strong>US FOB Duty Basis:</strong> Duty applies to FOB ($8,500) × 10% = <strong>$850</strong>. Total shipment = <strong>$12,850</strong>. Divided by 980 sellable units = <strong>$13.11/unit</strong> (1.64x factory cost, including $0.26/unit from defects).</li>
+          <li><strong>EU/UK CIF Duty Basis:</strong> Duty applies to CIF ($10,700) × 10% = <strong>$1,070</strong> (+$220 extra tariff). Total shipment = <strong>$13,070</strong> (<strong>$13.34/unit</strong> at 2% defects, or $13.07 at 0% defects).</li>
+        </ul>
+      </article>
+
+      <article class="edu-card">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>Should I select FOB or CIF for US imports vs. EU/UK imports?</summary>
+            <p>US Customs (CBP) generally calculates duties on the FOB transaction value (goods plus origin export charges). The European Union, UK, Australia, and many other destinations assess customs duties on the CIF value (goods + international freight + cargo insurance).</p>
+          </details>
+          <details>
+            <summary>Where should I include US Merchandise Processing Fee (MPF) and Harbor Maintenance Fee (HMF)?</summary>
+            <p>Include customs brokerage, ISF filing, port handling, drayage, MPF, and HMF totals inside the <strong>Brokerage, Port &amp; Drayage</strong> field so they are allocated cleanly across sellable units.</p>
+          </details>
+          <details>
+            <summary>Does this tool fetch live currency exchange rates?</summary>
+            <p>No—by design it is 100% client-side with zero external APIs. Enter the actual wire or FX transfer rate your bank or cross-border account quotes (which already includes your provider's real spread, making your landed cost far more accurate than mid-market rates).</p>
+          </details>
+          <details>
+            <summary>What about import VAT or GST?</summary>
+            <p>Recoverable VAT/GST (for VAT-registered UK/EU sellers) is generally a cashflow timing item rather than a permanent unit cost. If you are not VAT-registered and cannot reclaim import VAT, add your non-recoverable VAT rate into the duty percentage or brokerage line.</p>
+          </details>
+          <details>
+            <summary>How should I use the Landed Cost Multiplier?</summary>
+            <p>Once you calculate your multiplier (e.g., 1.55x for ocean shipments in your category), you can quickly estimate landed cost when negotiating new factory unit quotes before requesting a full freight quote.</p>
+          </details>
+        </div>
+      </article>
+    </section>
+
+    <section id="contextual-resources" class="resources-section" aria-label="Optional Seller Resources"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <p class="footer-title">E-Commerce Unit Economics &amp; Cashflow Suite</p>
+          <p>Free, 100% client-side financial calculators built for Shopify, Amazon FBA, Etsy, and TikTok Shop US sellers.</p>
+        </div>
+        <div>
+          <p class="footer-title">Calculators</p>
+          <ul class="footer-links">
+            <li><a href="../import-landed-cost/">Import Landed Cost Calculator</a></li>
+            <li><a href="../break-even-roas/">Break-Even ROAS &amp; Net Margin</a></li>
+            <li><a href="../inventory-cashflow-ccc/">Inventory Cashflow &amp; CCC Simulator</a></li>
+            <li><a href="../max-safe-discount/">Max Safe Discount / Promo Margin</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-title">Trust &amp; Legal</p>
+          <ul class="footer-links">
+            <li><a href="../about/">About &amp; Methodology</a></li>
+            <li><a href="../disclaimer/">Financial &amp; Tax Disclaimer</a></li>
+            <li><a href="../privacy/">Privacy Policy (100% Client-Side)</a></li>
+            <li><a href="../terms/">Terms of Use</a></li>
+            <li><a href="https://github.com/wi2112/ecom-cashflow-tools/issues/new/choose" target="_blank" rel="noopener">Give Feedback / Suggest Feature</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 E-Commerce Cashflow Suite. All calculations run locally in your browser.</span>
+        <span>Educational financial estimates only — not financial, legal, tax, or customs brokerage advice.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="../assets/js/pages/landed-cost.js"></script>
+</body>
+</html>

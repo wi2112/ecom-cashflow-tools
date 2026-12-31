@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Max Safe Discount &amp; Promo Margin Calculator (% Off, $ Off, Bundles)</title>
+  <meta name="description" content="Calculate your exact maximum safe discount percentage, promo contribution margin, and required sales volume lift for % off sales, fixed dollar codes, and multi-unit bundles before launching a promotion.">
+  <link rel="canonical" href="https://wi2112.github.io/ecom-cashflow-tools/max-safe-discount/">
+  <meta property="og:title" content="Max Safe Discount &amp; Promo Margin Calculator for E-Commerce">
+  <meta property="og:description" content="Avoid losing money on BFCM, flash sales, or influencer discounts. See exact safe discount ceilings and volume lift needed to protect profit.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Max Safe Discount & Promo Margin Calculator",
+        "url": "https://wi2112.github.io/ecom-cashflow-tools/max-safe-discount/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "Client-side promotional margin calculator computing maximum safe discount ceilings, bundle unit economics, and required volume lift."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why does a 20% discount require much more than a 20% increase in sales volume?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A discount cuts straight out of contribution margin while COGS, shipping, and ad CPA stay almost fixed. If a 20% price cut reduces profit per unit from $20 to $10, you must sell +100% more volume just to earn the same total dollars."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is Maximum Safe Discount calculated?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Minimum Safe Price equals Fixed Per-Order Costs (Landed COGS + Shipping + Fixed Fee + Ad CPA) divided by (1 − Variable Fee % − Target Margin Floor %). Maximum Safe Discount % is (Regular Price − Minimum Safe Price) divided by Regular Price."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why are multi-unit bundles often far safer than site-wide percentage discounts?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In a 2-pack or 3-pack bundle, your customer acquisition cost (Ad CPA), fixed payment fee, and base shipping label are spread across multiple units—often keeping total contribution profit higher even at a 15–20% effective discount."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What should I set for Ad CPA when emailing existing customers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "For an owned email/SMS VIP promotion with near-zero marginal acquisition cost, set Ad CPA per Order to $0 to see your true retention-channel discount headroom. Keep your paid CPA entered when running cold-traffic promo ads."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What does the Margin Danger Zone alert mean?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It warns that your proposed promo falls below your minimum profit floor or loses money on every sale—meaning selling more units will accelerate losses rather than recover baseline profit."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="../">
+        <span class="brand-mark">EC</span>
+        <span>E-Com Cashflow Suite</span>
+      </a>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary">
+        <a href="../">Suite Hub</a>
+        <a href="../import-landed-cost/">Landed Cost</a>
+        <a href="../break-even-roas/">Break-Even ROAS</a>
+        <a href="../inventory-cashflow-ccc/">Cashflow &amp; CCC</a>
+        <a href="../max-safe-discount/" aria-current="page">Max Safe Discount</a>
+      </nav>
+      <div class="header-controls">
+        <label class="currency-picker">
+          <span class="sr-only">Reporting Currency</span>
+          <select id="global-currency-select" aria-label="Reporting currency"></select>
+        </label>
+        <button id="mobile-menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-hero">
+      <span class="eyebrow">Tool 04 · Promotional &amp; Bundle Pricing Protection</span>
+      <h1>Max Safe Discount &amp; Promo Margin Calculator</h1>
+      <p>Find the exact discount ceiling that keeps contribution margin positive—and compare % off, fixed dollar codes, and multi-unit bundles side by side before launching your sale.</p>
+      <div class="privacy-pill-row">
+        <span class="pill pill-brand">100% Client-Side</span>
+        <span class="pill">% Off · Fixed Off · Bundles</span>
+        <span class="pill">Volume Lift Analysis</span>
+        <span class="pill">Free CSV &amp; PDF Export</span>
+      </div>
+    </section>
+
+    <div id="handoff-banner" class="handoff-banner" hidden>
+      <span data-handoff-text></span>
+      <a href="../import-landed-cost/">Edit Landed Cost &rarr;</a>
+    </div>
+
+    <div class="calc-grid">
+      <section class="card" aria-label="Promo Inputs">
+        <div class="card-header">
+          <h2>Baseline Economics &amp; Promo Offer</h2>
+          <button id="btn-reset" class="btn btn-ghost" type="button">Reset to Example</button>
+        </div>
+
+        <form id="promo-form" novalidate>
+          <p class="form-section-title">1. Baseline Single-Unit Economics</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="pm-price">Regular Selling Price</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="pm-price" name="regularPrice" type="number" min="0.01" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="pm-cogs">Landed Unit Cost (COGS)</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="pm-cogs" name="landedUnitCost" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="pm-ship">Shipping &amp; Fulfillment / Order</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="pm-ship" name="shippingFulfillmentCost" type="number" min="0" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="pm-cpa">Ad Cost (CPA) per Order</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="pm-cpa" name="adCpaPerOrder" type="number" min="0" step="0.25" inputmode="decimal">
+              </div>
+              <span class="field-hint">Set to 0 for owned email/SMS VIP campaigns.</span>
+            </div>
+            <div class="field">
+              <label for="pm-feepct">Channel + Payment Fee %</label>
+              <div class="input-group">
+                <input id="pm-feepct" name="variableFeePct" type="number" min="0" max="99.99" step="0.1" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pm-feefix">Fixed Transaction Fee</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="pm-feefix" name="fixedTransactionFee" type="number" min="0" step="0.05" inputmode="decimal">
+              </div>
+            </div>
+          </div>
+
+          <p class="form-section-title">2. Minimum Safe Profit Floor</p>
+          <div class="field-grid two-col">
+            <div class="field">
+              <label for="pm-floormode">Floor Constraint Type</label>
+              <select id="pm-floormode" name="minProfitFloorMode" class="standalone-select">
+                <option value="margin_pct">Minimum Margin % (0% = Break-Even)</option>
+                <option value="fixed_amount">Minimum Profit Amount / Unit</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pm-floorval">Minimum Profit Floor</label>
+              <div class="input-group">
+                <input id="pm-floorval" name="minProfitFloorValue" type="number" min="0" step="1" inputmode="decimal">
+                <span id="floor-unit-addon" class="input-addon suffix">%</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="form-section-title">3. Proposed Promotional Offer</p>
+          <div class="segmented" role="group" aria-label="Promotional offer type">
+            <button type="button" data-promo-type="percent_off" class="active">% Off Discount</button>
+            <button type="button" data-promo-type="fixed_off">Fixed Amount Off</button>
+            <button type="button" data-promo-type="bundle">Multi-Unit Bundle</button>
+          </div>
+
+          <div id="promo-percent-wrap" class="field" style="margin-top:10px;">
+            <label for="pm-discpct">Proposed Discount Percentage</label>
+            <div class="input-group">
+              <input id="pm-discpct" name="proposedDiscountPct" type="number" min="0" max="99.99" step="1" inputmode="decimal">
+              <span class="input-addon suffix">%</span>
+            </div>
+          </div>
+
+          <div id="promo-fixed-wrap" class="field" style="margin-top:10px;" hidden>
+            <label for="pm-fixoff">Fixed Currency Amount Off</label>
+            <div class="input-group">
+              <span class="input-addon" data-currency-symbol>$</span>
+              <input id="pm-fixoff" name="proposedFixedOff" type="number" min="0" step="0.50" inputmode="decimal">
+            </div>
+          </div>
+
+          <div id="promo-bundle-wrap" class="field-grid two-col" style="margin-top:10px;" hidden>
+            <div class="field">
+              <label for="pm-bqty">Units in Bundle (e.g., Buy 2)</label>
+              <div class="input-group">
+                <input id="pm-bqty" name="bundleBuyQty" type="number" min="2" step="1" inputmode="numeric">
+                <span class="input-addon suffix">units</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pm-bprice">Total Bundle Offer Price</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="pm-bprice" name="bundleOfferPrice" type="number" min="0.01" step="0.01" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field">
+              <label for="pm-bship">Extra Shipping per Additional Unit</label>
+              <div class="input-group">
+                <span class="input-addon" data-currency-symbol>$</span>
+                <input id="pm-bship" name="bundleExtraShippingPerUnit" type="number" min="0" step="0.25" inputmode="decimal">
+              </div>
+              <span class="field-hint">Incremental weight/pick cost beyond unit #1.</span>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="card results-column" aria-label="Promo Margin Results" aria-live="polite">
+        <div class="card-header">
+          <h2>Promo Safety &amp; Comparison</h2>
+          <div class="btn-row">
+            <button id="btn-copy" class="btn" type="button">Copy Summary</button>
+            <button id="btn-csv" class="btn" type="button">Export CSV</button>
+            <button id="btn-print" class="btn" type="button">Print / PDF</button>
+          </div>
+        </div>
+
+        <div id="promo-alerts" class="alerts-stack" hidden></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-highlight">
+            <div class="kpi-label">Max Safe Discount</div>
+            <div id="kpi-max-disc" class="kpi-value">—</div>
+            <div id="kpi-max-sub" class="kpi-sub">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Min Safe Promo Price</div>
+            <div id="kpi-min-price" class="kpi-value">—</div>
+            <div id="kpi-min-sub" class="kpi-sub">—</div>
+          </div>
+          <div id="kpi-promo-card" class="kpi-card">
+            <div class="kpi-label">Promo Contribution Profit</div>
+            <div id="kpi-promo-margin" class="kpi-value">—</div>
+            <div id="kpi-promo-sub" class="kpi-sub">—</div>
+          </div>
+          <div id="kpi-lift-card" class="kpi-card">
+            <div class="kpi-label">Volume Lift Required</div>
+            <div id="kpi-vol-lift" class="kpi-value">—</div>
+            <div id="kpi-lift-sub" class="kpi-sub">—</div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div id="promo-chart"></div>
+        </div>
+
+        <div class="chart-block">
+          <h3>Baseline vs. Proposed Promo Comparison</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th class="num">Regular Price</th>
+                  <th class="num">Proposed Promo</th>
+                </tr>
+              </thead>
+              <tbody id="promo-compare-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="calc-disclaimer">
+          <strong>Educational Estimate Only:</strong> Promotional models assume stable CPA and return behavior; verify actual campaign conversion lift and channel fee rules during live promos. See <a href="../disclaimer/">Financial Disclaimer</a>.
+        </p>
+      </section>
+    </div>
+
+    <div data-ad-slot="promo-mid" hidden></div>
+
+    <section class="edu-section">
+      <article class="edu-card">
+        <h2>Why Discounts Destroy Margin Faster Than Sellers Expect</h2>
+        <p>When you cut price by 20%, your supplier does not cut your landed COGS by 20% and UPS/USPS does not cut your shipping label by 20%. Only percentage-based channel and payment fees drop—meaning almost the entire discount comes straight out of your bottom-line contribution profit.</p>
+
+        <h3>Exact Formulas Used</h3>
+        <div class="formula-box">
+          Fixed Per-Order Costs (C_fixed) = Landed COGS + Shipping + Fixed Fee + Ad CPA<br>
+          Min Safe Price (Margin Floor m%) = C_fixed ÷ (1 − Variable Fee % − m%)<br>
+          Max Safe Discount % = (Regular Price − Min Safe Price) ÷ Regular Price × 100<br>
+          Promo Contribution = Promo Price − (Promo COGS + Promo Shipping + Promo Price × Fee % + Fixed Fee + Ad CPA)<br>
+          Required Unit Volume Lift % = (Baseline Profit per Unit ÷ Promo Profit per Unit − 1) × 100
+        </div>
+
+        <h3>Step-by-Step Worked Example (Single Discount vs. 2-Pack Bundle)</h3>
+        <ul>
+          <li><strong>20% Off Single Unit ($100 → $80):</strong> With $25 landed COGS, $5 shipping, 5% fee, and $15 CPA, baseline profit is <strong>$50.00</strong> (50% margin). A 20% discount reduces fees by just $1, cutting profit to <strong>$31.00</strong>—requiring <strong>+61.3%</strong> extra unit volume just to match full-price dollars!</li>
+          <li><strong>2-Pack Bundle ($60 regular → 2 for $100):</strong> Even though the customer gets 16.7% off, paying only one $12 ad CPA and $2 extra shipping keeps per-order profit at <strong>$46.70</strong> ($23.35/unit vs. $24.90 baseline), needing only <strong>+6.6%</strong> more unit volume to beat regular pricing!</li>
+        </ul>
+      </article>
+
+      <article class="edu-card">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>Should I include Ad CPA when calculating Max Safe Discount?</summary>
+            <p>Yes for paid-traffic promos (Meta, Google, TikTok ads) so you know whether paid acquisitions still make money. For organic/VIP email-list sales where marginal acquisition cost is $0, set Ad CPA to 0.</p>
+          </details>
+          <details>
+            <summary>How can Required Volume Lift ever be negative on a bundle?</summary>
+            <p>When a multi-unit bundle saves enough on shared shipping and shared Ad CPA to earn <em>more</em> contribution profit per unit than single-unit full-price orders, the bundle is margin-accretive—you earn more profit per unit sold even after the bundle discount.</p>
+          </details>
+          <details>
+            <summary>Do platform percentage fees recalculate on the discounted price?</summary>
+            <p>Yes. Shopify Payments, Stripe, Amazon referral fees, and TikTok Shop commissions charge their percentage on the net checkout price paid by the customer, and this calculator recalculates variable fees accurately on the promotional order price.</p>
+          </details>
+          <details>
+            <summary>What minimum profit floor should I set for clearance inventory?</summary>
+            <p>For aged stock tying up cash, sellers often set the floor to 0% (or even check slight negative net margin) to convert slow inventory back into operating cash—use the <a href="../inventory-cashflow-ccc/">Inventory Cashflow &amp; CCC Simulator</a> to evaluate cash recovery value.</p>
+          </details>
+          <details>
+            <summary>Can I share the Baseline vs. Promo comparison with my marketing team?</summary>
+            <p>Yes—use <strong>Copy Summary</strong> for Slack/WhatsApp, <strong>Export CSV</strong> for spreadsheets, or <strong>Print / PDF</strong> to attach a clean memo to your campaign brief, 100% free.</p>
+          </details>
+        </div>
+      </article>
+    </section>
+
+    <section id="contextual-resources" class="resources-section" aria-label="Optional Seller Resources"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <p class="footer-title">E-Commerce Unit Economics &amp; Cashflow Suite</p>
+          <p>Free, 100% client-side financial calculators built for Shopify, Amazon FBA, Etsy, and TikTok Shop US sellers.</p>
+        </div>
+        <div>
+          <p class="footer-title">Calculators</p>
+          <ul class="footer-links">
+            <li><a href="../import-landed-cost/">Import Landed Cost Calculator</a></li>
+            <li><a href="../break-even-roas/">Break-Even ROAS &amp; Net Margin</a></li>
+            <li><a href="../inventory-cashflow-ccc/">Inventory Cashflow &amp; CCC Simulator</a></li>
+            <li><a href="../max-safe-discount/">Max Safe Discount / Promo Margin</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer-title">Trust &amp; Legal</p>
+          <ul class="footer-links">
+            <li><a href="../about/">About &amp; Methodology</a></li>
+            <li><a href="../disclaimer/">Financial &amp; Tax Disclaimer</a></li>
+            <li><a href="../privacy/">Privacy Policy (100% Client-Side)</a></li>
+            <li><a href="../terms/">Terms of Use</a></li>
+            <li><a href="https://github.com/wi2112/ecom-cashflow-tools/issues/new/choose" target="_blank" rel="noopener">Give Feedback / Suggest Feature</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 E-Commerce Cashflow Suite. All calculations run locally in your browser.</span>
+        <span>Educational financial estimates only — not financial, legal, tax, or customs brokerage advice.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="../assets/js/pages/promo-discount.js"></script>
+</body>
+</html>

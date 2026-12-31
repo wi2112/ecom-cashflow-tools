@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Production JS Engine Unit Test Runner</title>
+  <style>
+    body { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 24px; background: #0f172a; color: #e2e8f0; }
+    h1 { font-size: 1.25rem; margin-bottom: 12px; }
+    .summary { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-weight: 700; }
+    .pass { background: #064e3b; color: #a7f3d0; }
+    .fail { background: #7f1d1d; color: #fecaca; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 6px 10px; border-bottom: 1px solid #1e293b; font-size: 0.9rem; }
+    .ok { color: #34d399; }
+    .err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <h1>E-Commerce Cashflow Engine — Production ES Module Verification</h1>
+  <div id="summary" class="summary">Running tests...</div>
+  <ul id="results"></ul>
+
+  <script type="module">
+    import {
+      calculateRoasMargin,
+      calculateLandedCost,
+      simulateCashflowCcc,
+      calculatePromoDiscount,
+      formatCurrency,
+      formatPercent,
+      CHANNEL_PRESETS,
+    } from '../public/assets/js/engine/index.js';
+
+    const resultsEl = document.getElementById('results');
+    const summaryEl = document.getElementById('summary');
+    let passed = 0;
+    let failed = 0;
+
+    function assertNoNaNOrInfinity(obj, path = 'root') {
+      if (typeof obj === 'number') {
+        if (!Number.isFinite(obj)) {
+          throw new Error(`Non-finite numeric value at ${path}: ${obj}`);
+        }
+        return;
+      }
+      if (Array.isArray(obj)) {
+        obj.forEach((item, idx) => assertNoNaNOrInfinity(item, `${path}[${idx}]`));
+        return;
+      }
+      if (obj && typeof obj === 'object') {
+        for (const [k, v] of Object.entries(obj)) {
+          assertNoNaNOrInfinity(v, `${path}.${k}`);
+        }
+      }
+    }
+
+    function checkClose(actual, expected, tol, label) {
+      if (typeof actual !== 'number' || !Number.isFinite(actual)) {
+        throw new Error(`${label}: expected ${expected}, got non-number ${actual}`);
+      }
+      if (Math.abs(actual - expected) > tol) {
+        throw new Error(`${label}: expected ${expected} (±${tol}), got ${actual.toFixed(6)}`);
+      }
+    }
+
+    function record(name, fn) {
+      const li = document.createElement('li');
+      try {
+        fn();
+        passed += 1;
+        li.className = 'ok';
+        li.textContent = `PASS — ${name}`;
+      } catch (err) {
+        failed += 1;
+        li.className = 'err';
+        li.textContent = `FAIL — ${name}: ${err.message}`;
+      }
+      resultsEl.appendChild(li);
+    }
+
+    function verifyExpected(actual, expected, mapper = (a, k) => a[k]) {
+      assertNoNaNOrInfinity(actual);
+      for (const [key, exp] of Object.entries(expected)) {
+        if (key === 'requiredWarningCode') {
+          const codes = (actual.warnings || []).map((w) => w.code);
+          if (!codes.includes(exp)) {
+            throw new Error(`Missing expected warning code "${exp}" (got: ${codes.join(', ')})`);
+          }
+          continue;
+        }
+        const val = mapper(actual, key);
+        if (typeof exp === 'number') {
+          checkClose(val, exp, 0.015, key);
+        } else if (val !== exp) {
+          throw new Error(`${key}: expected ${JSON.stringify(exp)}, got ${JSON.stringify(val)}`);
+        }
+      }
+    }
+
+    async function runAll() {
+      const resp = await fetch('./fixtures/benchmarks.json');
+      const fixtures = await resp.json();
+
+      for (const c of fixtures.roasMargin) {
+        record(`[ROAS] ${c.name}`, () => {
+          const res = calculateRoasMargin(c.input);
+          verifyExpected(res, c.expected, (r, k) =>
+            k === 'totalVariableCost' ? r.breakdown?.totalVariableCost : r[k]
+          );
+          if (res.valid) {
+            const sum =
+              res.breakdown.effectiveCogs +
+              res.breakdown.outboundShipping +
+              res.breakdown.returnHandlingCost +
+              res.breakdown.channelFee +
+              res.breakdown.paymentFee +
+              res.breakdown.otherVariableCost;
+            checkClose(sum, res.breakdown.totalVariableCost, 1e-9, 'breakdown reconciliation');
+            checkClose(res.netRevenue - res.breakdown.totalVariableCost, res.contributionMargin, 1e-9, 'CM reconciliation');
+          }
+        });
+      }
+
+      for (const c of fixtures.landedCost) {
+        record(`[LandedCost] ${c.name}`, () => {
+          const res = calculateLandedCost(c.input);
+          verifyExpected(res, c.expected);
+          if (res.valid) {
+            const sumUnits = res.lineItems.reduce((acc, i) => acc + i.perSellableUnit, 0);
+            const sumShare = res.lineItems.reduce((acc, i) => acc + i.sharePct, 0);
+            checkClose(sumUnits, res.landedCostPerSellableUnit, 1e-9, 'per-unit reconciliation');
+            checkClose(sumShare, 100.0, 1e-6, 'share % reconciliation');
+          }
+        });
+      }
+
+      for (const c of fixtures.cashflowCcc) {
+        record(`[CashflowCCC] ${c.name}`, () => {
+          const res = simulateCashflowCcc(c.input);
+          verifyExpected(res, c.expected, (r, k) =>
+            k === 'month1NetCashFlow' ? r.months[0]?.netCashFlow : r[k]
+          );
+          if (res.valid && res.months.length !== 12) {
+            throw new Error(`Expected 12 months, got ${res.months.length}`);
+          }
+        });
+      }
+
+      for (const c of fixtures.promoDiscount) {
+        record(`[PromoDiscount] ${c.name}`, () => {
+          const res = calculatePromoDiscount(c.input);
+          verifyExpected(res, c.expected, (r, k) => {
+            if (k === 'baselineMargin') return r.baseline?.contributionMargin;
+            if (k === 'minSafePrice') return r.maxSafe?.minSafePrice;
+            if (k === 'maxSafeDiscountPct') return r.maxSafe?.maxSafeDiscountPct;
+            if (k === 'promoContributionPerOrder') return r.promo?.contributionPerOrder;
+            if (k === 'promoContributionPerUnit') return r.promo?.contributionPerUnit;
+            if (k === 'promoMarginPct') return r.promo?.marginPct;
+            return r[k];
+          });
+        });
+      }
+
+      record('[Currency & Presets] Formatting & preset invariants', () => {
+        if (formatCurrency(1234.5, 'USD') !== '$1,234.50') throw new Error('USD format failed');
+        if (formatCurrency(-42.1, 'EUR') !== '-€42.10') throw new Error('Negative EUR format failed');
+        if (formatCurrency(NaN, 'USD') !== '—') throw new Error('NaN fallback failed');
+        if (formatPercent(12.345, 2) !== '12.35%') throw new Error('Percent format failed');
+        for (const key of ['shopify', 'amazon_fba', 'etsy', 'tiktok_shop']) {
+          if (!CHANNEL_PRESETS[key]) throw new Error(`Missing preset ${key}`);
+        }
+      });
+
+      const ok = failed === 0;
+      summaryEl.className = `summary ${ok ? 'pass' : 'fail'}`;
+      summaryEl.textContent = ok
+        ? `ALL TESTS PASSED: ${passed}/${passed} assertions verified (0 failed, 0 NaN/Infinity)`
+        : `TEST FAILURES: ${failed} failed, ${passed} passed`;
+      window.__ENGINE_TEST_RESULT__ = { ok, passed, failed };
+    }
+
+    runAll().catch((err) => {
+      summaryEl.className = 'summary fail';
+      summaryEl.textContent = `RUNNER ERROR: ${err.message}`;
+      window.__ENGINE_TEST_RESULT__ = { ok: false, error: err.message };
+    });
+  </script>
+</body>
+</html>

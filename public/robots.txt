@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wi2112.github.io/ecom-cashflow-tools/sitemap.xml
