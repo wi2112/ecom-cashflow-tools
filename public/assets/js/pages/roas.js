@@ -6,6 +6,7 @@
 import {
   DEFAULT_ROAS_SCENARIO,
   calculateRoasMargin,
+  compareChannelsForSku,
   CHANNEL_PRESET_LIST,
   getChannelPreset,
   formatCurrency,
@@ -81,6 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
       'landedUnitCost',
       'shippingFulfillmentCost',
       'channelFeePct',
+      'affiliateCommissionPct',
       'paymentFeePct',
       'paymentFixedFee',
       'otherVariableCost',
@@ -133,6 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
       'landedUnitCost',
       'shippingFulfillmentCost',
       'channelFeePct',
+      'affiliateCommissionPct',
       'paymentFeePct',
       'paymentFixedFee',
       'otherVariableCost',
@@ -175,6 +178,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (cmCard) cmCard.className = 'kpi-card';
       if (npCard) npCard.className = 'kpi-card';
       document.getElementById('roas-chart').innerHTML = '';
+      const cmpBody = document.getElementById('roas-channel-compare-body');
+      if (cmpBody) cmpBody.innerHTML = '';
       document.getElementById('roas-breakdown-body').innerHTML = '';
       document.getElementById('roas-sensitivity-body').innerHTML = '';
       return;
@@ -331,15 +336,16 @@ document.addEventListener('DOMContentLoaded', () => {
         ],
       },
       {
-        label: 'Channel & Payment Fees',
+        label: 'Channel, Affiliate & Payment Fees',
         shortLabel: 'Fees',
-        value: -(b.channelFee + b.paymentFee),
+        value: -(b.channelFee + (b.affiliateFee || 0) + b.paymentFee),
         kind: 'sub',
         color: '#7c3aed',
         tooltipRows: [
           ['Channel Fee', formatCurrency(-b.channelFee, currencyCode)],
+          ...(b.affiliateFee > 0 ? [['Creator Affiliate', formatCurrency(-b.affiliateFee, currencyCode)]] : []),
           ['Payment Fee', formatCurrency(-b.paymentFee, currencyCode)],
-          ['Total Fees', formatCurrency(-(b.channelFee + b.paymentFee), currencyCode)],
+          ['Total Fees', formatCurrency(-(b.channelFee + (b.affiliateFee || 0) + b.paymentFee), currencyCode)],
         ],
       },
       ...(res.actualAdSpend !== null
@@ -379,6 +385,42 @@ document.addEventListener('DOMContentLoaded', () => {
     chartEl.innerHTML = `<div class="visual-grid">${gaugeHtml}${waterfallHtml}</div>`;
     bindChartTooltips(chartEl);
 
+    // 4-Channel Same-SKU Comparison Table
+    const cmpBody = document.getElementById('roas-channel-compare-body');
+    const compareRows = compareChannelsForSku({ ...state, reportingCurrency: currencyCode });
+    if (cmpBody) {
+      cmpBody.innerHTML = compareRows
+        .map((row) => {
+          const feeDetail =
+            row.affiliateCommissionPct > 0
+              ? `${formatPercent(row.channelFeePct, 0)} ref + ${formatPercent(row.affiliateCommissionPct, 0)} aff · ${formatCurrency(row.shippingFulfillmentCost, currencyCode)}`
+              : row.paymentFeePct > 0
+                ? `${formatPercent(row.channelFeePct, 1)} ref + ${formatPercent(row.paymentFeePct, 1)} pay · ${formatCurrency(row.shippingFulfillmentCost, currencyCode)}`
+                : `${formatPercent(row.channelFeePct, 0)} ref · ${formatCurrency(row.shippingFulfillmentCost, currencyCode)} FBA`;
+          const profitVal = row.netProfitPerOrder !== null ? row.netProfitPerOrder : row.contributionMargin;
+          const isLoss = !row.isProfitableBeforeAds || (profitVal !== null && profitVal < 0);
+          const rowCls = `row-clickable ${row.isActive ? 'row-breakeven' : isLoss ? 'row-loss' : row.isBest ? 'row-profit' : ''}`;
+          const activeTag = row.isActive ? ' <span class="badge badge-even">Active</span>' : '';
+          let verdict = '<span class="badge badge-profit">Profit</span>';
+          if (!row.isProfitableBeforeAds) {
+            verdict = '<span class="badge badge-loss">Neg CM</span>';
+          } else if (isLoss) {
+            verdict = '<span class="badge badge-loss">Loss</span>';
+          } else if (row.isBest) {
+            verdict = '<span class="badge badge-profit">Best</span>';
+          }
+          return `
+            <tr class="${rowCls}" data-switch-channel="${row.id}" title="Click to switch calculator to ${row.fullLabel}">
+              <td><strong>${row.label}</strong>${activeTag}<span class="cell-sub">${feeDetail}</span></td>
+              <td class="num">${row.isProfitableBeforeAds ? formatMultiple(row.breakEvenRoas, 2, 'x') : 'N/A'}</td>
+              <td class="num">${row.isProfitableBeforeAds ? formatCurrency(row.breakEvenCpa, currencyCode) : '—'}</td>
+              <td class="num"><strong>${profitVal !== null ? formatCurrency(profitVal, currencyCode, { showPlus: true }) : '—'}</strong>${row.netMarginPctOfNet !== null ? `<span class="cell-sub">${formatPercent(row.netMarginPctOfNet, 1)} net</span>` : ''}</td>
+              <td class="status-cell">${verdict}</td>
+            </tr>`;
+        })
+        .join('');
+    }
+
     // Itemized breakdown ledger
     const ledgerRows = [
       ['Gross Selling Price', res.grossRevenue, 100],
@@ -390,6 +432,9 @@ document.addEventListener('DOMContentLoaded', () => {
         ? [['Return Shipping & Handling', -b.returnHandlingCost, (-b.returnHandlingCost / res.grossRevenue) * 100]]
         : []),
       ['Channel / Referral Fee', -b.channelFee, (-b.channelFee / res.grossRevenue) * 100],
+      ...(b.affiliateFee > 0
+        ? [[`Creator / Affiliate Commission (${formatPercent(state.affiliateCommissionPct, 1)})`, -b.affiliateFee, (-b.affiliateFee / res.grossRevenue) * 100]]
+        : []),
       ['Payment Processing Fee', -b.paymentFee, (-b.paymentFee / res.grossRevenue) * 100],
       ...(b.otherVariableCost > 0
         ? [['Other Variable Order Cost', -b.otherVariableCost, (-b.otherVariableCost / res.grossRevenue) * 100]]
@@ -436,23 +481,59 @@ document.addEventListener('DOMContentLoaded', () => {
       .join('');
   }
 
+  function applyChannelPreset(presetId) {
+    const preset = getChannelPreset(presetId);
+    state.presetId = preset.id;
+    if (preset.id !== 'custom') {
+      state.channelFeePct = preset.channelFeePct;
+      state.affiliateCommissionPct = preset.affiliateCommissionPct ?? 0;
+      state.paymentFeePct = preset.paymentFeePct;
+      state.paymentFixedFee = preset.paymentFixedFee;
+      state.shippingFulfillmentCost = preset.defaultShippingCost;
+    }
+    syncFormFromState();
+    saveToolState(TOOL_KEY, state);
+    recalculate();
+    showToast(`Applied editable ${preset.label} preset.`);
+  }
+
   // Event bindings
   if (presetSelect) {
-    presetSelect.addEventListener('change', () => {
-      const preset = getChannelPreset(presetSelect.value);
-      state.presetId = preset.id;
-      if (preset.id !== 'custom') {
-        state.channelFeePct = preset.channelFeePct;
-        state.paymentFeePct = preset.paymentFeePct;
-        state.paymentFixedFee = preset.paymentFixedFee;
-        state.shippingFulfillmentCost = preset.defaultShippingCost;
-      }
-      syncFormFromState();
-      saveToolState(TOOL_KEY, state);
-      recalculate();
-      showToast(`Applied editable ${preset.label} preset.`);
-    });
+    presetSelect.addEventListener('change', () => applyChannelPreset(presetSelect.value));
   }
+
+  document.getElementById('roas-channel-compare-body')?.addEventListener('click', (e) => {
+    const tr = e.target.closest('[data-switch-channel]');
+    if (!tr) return;
+    const chId = tr.dataset.switchChannel;
+    if (chId && chId !== state.presetId) {
+      applyChannelPreset(chId);
+    }
+  });
+
+  document.getElementById('btn-copy-channels')?.addEventListener('click', async () => {
+    if (!lastResult || !lastResult.valid) return;
+    const rows = compareChannelsForSku({ ...state, reportingCurrency: currencyCode });
+    const adTag =
+      lastResult.effectiveRoas !== null
+        ? `${formatMultiple(lastResult.effectiveRoas, 2, 'x')} ROAS (${formatCurrency(lastResult.actualAdSpend, currencyCode)} CPA)`
+        : 'Before Ad Spend';
+    const lines = [
+      `SKU Benchmark: ${formatCurrency(state.sellingPrice, currencyCode)} Retail | ${formatCurrency(state.landedUnitCost, currencyCode)} Landed COGS | ${formatPercent(state.returnRatePct, 1)} Returns | ${adTag}`,
+      '',
+      ...rows.map((r) => {
+        const be = r.isProfitableBeforeAds ? `${formatMultiple(r.breakEvenRoas, 2, 'x')} BE ROAS` : 'Unprofitable';
+        const np =
+          r.netProfitPerOrder !== null
+            ? `${formatCurrency(r.netProfitPerOrder, currencyCode, { showPlus: true })}/order (${formatPercent(r.netMarginPctOfNet, 1)})`
+            : `${formatCurrency(r.contributionMargin, currencyCode, { showPlus: true })} CM`;
+        const flag = r.isBest ? ' [BEST]' : r.netProfitPerOrder !== null && r.netProfitPerOrder < 0 ? ' [LOSS]' : '';
+        return `• ${r.label}: ${be} | Net: ${np}${flag}`;
+      }),
+    ];
+    const { ok } = await copySummaryText('4-Channel Same-SKU Profit Comparison', lines);
+    showToast(ok ? '4-Channel comparison copied!' : 'Could not copy automatically.');
+  });
 
   form.addEventListener('input', (e) => {
     if (e.target === presetSelect) return;
@@ -524,6 +605,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ['Outbound Shipping', (-b.outboundShipping).toFixed(2), `${((-b.outboundShipping / lastResult.grossRevenue) * 100).toFixed(2)}%`],
       ['Return Shipping & Handling', (-b.returnHandlingCost).toFixed(2), `${((-b.returnHandlingCost / lastResult.grossRevenue) * 100).toFixed(2)}%`],
       ['Channel Fee', (-b.channelFee).toFixed(2), `${((-b.channelFee / lastResult.grossRevenue) * 100).toFixed(2)}%`],
+      ['Creator / Affiliate Commission', (-(b.affiliateFee || 0)).toFixed(2), `${((-(b.affiliateFee || 0) / lastResult.grossRevenue) * 100).toFixed(2)}%`],
       ['Payment Processing Fee', (-b.paymentFee).toFixed(2), `${((-b.paymentFee / lastResult.grossRevenue) * 100).toFixed(2)}%`],
       ['Other Variable Cost', (-b.otherVariableCost).toFixed(2), `${((-b.otherVariableCost / lastResult.grossRevenue) * 100).toFixed(2)}%`],
       ['Contribution Margin (Break-Even CPA)', lastResult.contributionMargin.toFixed(2), `${lastResult.contributionMarginPctOfGross.toFixed(2)}%`],

@@ -22,3 +22,6 @@ __pycache__/
 
 # Local AI agent tooling
 .agents/
+
+# Local daily marketing digests (private)
+marketing-daily/

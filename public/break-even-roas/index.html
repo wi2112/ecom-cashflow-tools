@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Break-Even ROAS &amp; Net Margin Calculator (Shopify, Amazon FBA, Etsy, TikTok Shop)</title>
-  <meta name="description" content="Calculate your exact return-adjusted Break-Even ROAS, maximum allowable CPA, contribution margin, and net profit per order across Shopify, Amazon FBA, Etsy, and TikTok Shop US. 100% free &amp; client-side.">
+  <title>Break-Even ROAS, TikTok Affiliate &amp; 4-Channel Net Margin Calculator</title>
+  <meta name="description" content="Calculate return-adjusted Break-Even ROAS, creator affiliate commissions, max CPA, and compare the exact same SKU across Shopify, Amazon FBA, Etsy, and TikTok Shop US side by side. 100% free &amp; client-side.">
   <link rel="canonical" href="https://wi2112.github.io/ecom-cashflow-tools/break-even-roas/">
   <meta property="og:title" content="Break-Even ROAS &amp; Net Margin Calculator for E-Commerce Sellers">
   <meta property="og:description" content="Banker-grade return-adjusted Break-Even ROAS, max CPA, and net margin calculator with editable channel presets and free CSV/PDF export.">
@@ -104,14 +104,14 @@
 
   <main class="container">
     <section class="page-hero">
-      <span class="eyebrow">Tool 01 · Paid Acquisition Unit Economics</span>
-      <h1>Break-Even ROAS &amp; Net Margin Calculator</h1>
-      <p>Find the exact minimum ROAS and maximum allowable CPA required to stay profitable after landed COGS, shipping, channel &amp; payment fees, and product returns.</p>
+      <span class="eyebrow">Tool 01 · Paid Acquisition &amp; Multi-Channel Unit Economics</span>
+      <h1>Break-Even ROAS &amp; 4-Channel Net Margin Calculator</h1>
+      <p>Find your true Break-Even ROAS and max allowable CPA after landed COGS, shipping, creator affiliate commissions, platform fees, and returns—and compare the exact same SKU across Shopify, Amazon FBA, Etsy, and TikTok Shop US in one view.</p>
       <div class="privacy-pill-row">
         <span class="pill pill-brand">100% Client-Side</span>
+        <span class="pill">4-Channel Same-SKU Compare</span>
+        <span class="pill">Creator Affiliate % Built-In</span>
         <span class="pill">Return-Adjusted Math</span>
-        <span class="pill">Editable Channel Presets</span>
-        <span class="pill">Free CSV &amp; PDF Export</span>
       </div>
     </section>
 
@@ -160,7 +160,7 @@
               </div>
             </div>
             <div class="field">
-              <label for="roas-other">Other Variable Cost (Packaging, Inserts)</label>
+              <label for="roas-other">Other Variable Cost (Packaging, Free Samples)</label>
               <div class="input-group">
                 <span class="input-addon" data-currency-symbol>$</span>
                 <input id="roas-other" name="otherVariableCost" type="number" min="0" step="0.01" inputmode="decimal">
@@ -168,7 +168,7 @@
             </div>
           </div>
 
-          <p class="form-section-title">3. Platform Fees &amp; Return Rate</p>
+          <p class="form-section-title">3. Platform Fees, Creator Affiliates &amp; Return Rate</p>
           <div class="field-grid two-col">
             <div class="field">
               <label for="roas-chfee">Channel / Referral Fee</label>
@@ -176,6 +176,14 @@
                 <input id="roas-chfee" name="channelFeePct" type="number" min="0" max="99.99" step="0.1" inputmode="decimal">
                 <span class="input-addon suffix">%</span>
               </div>
+            </div>
+            <div class="field">
+              <label for="roas-affiliate">Creator / Affiliate Commission</label>
+              <div class="input-group">
+                <input id="roas-affiliate" name="affiliateCommissionPct" type="number" min="0" max="99.99" step="0.5" inputmode="decimal">
+                <span class="input-addon suffix">%</span>
+              </div>
+              <span class="field-hint">TikTok Shop affiliates often run 10%–20%; set 0% if none.</span>
             </div>
             <div class="field">
               <label for="roas-paypct">Payment Processing Fee</label>
@@ -297,6 +305,30 @@
         </div>
 
         <div class="chart-block">
+          <div class="section-header-row">
+            <div>
+              <h3>Same SKU Across 4 Channels (Live Profit Showdown)</h3>
+              <p class="section-sub">Your exact price, landed COGS, returns &amp; ad spend benchmarked side by side. Click any row to switch.</p>
+            </div>
+            <button id="btn-copy-channels" class="btn btn-ghost" type="button">Copy Table</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table table-compact">
+              <thead>
+                <tr>
+                  <th>Channel</th>
+                  <th class="num">BE ROAS</th>
+                  <th class="num">Max CPA</th>
+                  <th class="num">Net / Order</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="roas-channel-compare-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="chart-block">
           <h3>Itemized Per-Order Ledger (Reconciled)</h3>
           <div class="table-scroll">
             <table class="data-table">
@@ -380,8 +412,8 @@
             <p>No. Break-Even ROAS is calculated at the contribution-margin level (order variable profitability). Your target blended ROAS must exceed Break-Even ROAS by enough margin to fund fixed monthly overhead and target net profit.</p>
           </details>
           <details>
-            <summary>How do I include TikTok Shop affiliate commissions or Amazon FBA storage?</summary>
-            <p>Add your creator affiliate commission percentage directly into the editable <strong>Channel / Referral Fee (%)</strong> input, and include average per-unit FBA storage or prep charges in <strong>Other Variable Cost</strong>.</p>
+            <summary>How do I include TikTok Shop creator affiliate commissions and free samples?</summary>
+            <p>Select the <strong>TikTok Shop US (w/ Affiliate)</strong> preset to auto-fill 6% referral + 15% Creator Affiliate commission (or edit the dedicated <strong>Creator / Affiliate Commission (%)</strong> input to any rate). Allocate average free-sample cost per order into <strong>Other Variable Cost</strong>.</p>
           </details>
           <details>
             <summary>Is my saved input data private?</summary>

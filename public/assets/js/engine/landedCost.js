@@ -3,7 +3,55 @@
  * Supports FOB (default US CBP) vs CIF (EU/UK) customs valuation and manual supplier FX conversion.
  */
 
-import { isFiniteNumber, normalizeCurrencyCode } from './currency.js';
+import { formatCurrency, formatPercent, isFiniteNumber, normalizeCurrencyCode } from './currency.js';
+
+export const SOURCING_PRESETS = Object.freeze({
+  china_standard: Object.freeze({
+    id: 'china_standard',
+    label: 'China Standard (25% Duty)',
+    orderQuantity: 1000,
+    factoryUnitCost: 8.50,
+    originInspectionFees: 350,
+    freightMode: 'ocean',
+    internationalFreight: 1850,
+    cargoInsurance: 150,
+    customsDutyRatePct: 25,
+    customsBrokeragePortFees: 550,
+    domestic3plReceivingFees: 600,
+    defectShrinkagePct: 2,
+    targetSellingPrice: 49.99,
+  }),
+  china_tariff_shock: Object.freeze({
+    id: 'china_tariff_shock',
+    label: 'China Tariff Shock (145%)',
+    orderQuantity: 1000,
+    factoryUnitCost: 8.50,
+    originInspectionFees: 350,
+    freightMode: 'ocean',
+    internationalFreight: 1850,
+    cargoInsurance: 150,
+    customsDutyRatePct: 145,
+    customsBrokeragePortFees: 550,
+    domestic3plReceivingFees: 600,
+    defectShrinkagePct: 2,
+    targetSellingPrice: 49.99,
+  }),
+  vietnam_shift: Object.freeze({
+    id: 'vietnam_shift',
+    label: 'Vietnam / SEA Shift (10%)',
+    orderQuantity: 1000,
+    factoryUnitCost: 10.20,
+    originInspectionFees: 400,
+    freightMode: 'ocean',
+    internationalFreight: 1950,
+    cargoInsurance: 150,
+    customsDutyRatePct: 10,
+    customsBrokeragePortFees: 550,
+    domestic3plReceivingFees: 600,
+    defectShrinkagePct: 2,
+    targetSellingPrice: 49.99,
+  }),
+});
 
 export const DEFAULT_LANDED_COST_SCENARIO = Object.freeze({
   reportingCurrency: 'USD',
@@ -55,12 +103,12 @@ function validateInput(input) {
   checkNonNeg(input.domestic3plReceivingFees, 'domestic3plReceivingFees', 'Domestic delivery & 3PL receiving');
   checkNonNeg(input.targetSellingPrice, 'targetSellingPrice', 'Target selling price');
 
-  if (!isFiniteNumber(input.customsDutyRatePct) || input.customsDutyRatePct < 0 || input.customsDutyRatePct > 100) {
+  if (!isFiniteNumber(input.customsDutyRatePct) || input.customsDutyRatePct < 0 || input.customsDutyRatePct > 300) {
     warnings.push({
       code: 'INVALID_INPUT',
       severity: 'error',
       field: 'customsDutyRatePct',
-      message: 'Customs duty/tariff rate must be between 0% and 100%.',
+      message: 'Customs duty/tariff rate must be between 0% and 300% (supports stacked Section 301 & reciprocal tariffs).',
     });
   }
 
@@ -111,6 +159,7 @@ export function calculateLandedCost(rawInput) {
       factoryUnitCostReporting: null,
       landedCostMultiplier: null,
       lineItems: [],
+      tariffStressRows: [],
       grossProfitPreview: null,
       grossMarginPreviewPct: null,
       warnings,
@@ -132,14 +181,15 @@ export function calculateLandedCost(rawInput) {
   const customsValuationBase = effectiveDutyBase === 'CIF' ? cifValue : fobValue;
   const customsDutyTotal = customsValuationBase * (input.customsDutyRatePct / 100);
 
-  const totalShipmentCost =
+  const totalExDuty =
     factorySubtotal +
     originFees +
     input.internationalFreight +
     input.cargoInsurance +
-    customsDutyTotal +
     input.customsBrokeragePortFees +
     input.domestic3plReceivingFees;
+
+  const totalShipmentCost = totalExDuty + customsDutyTotal;
 
   const sellableUnits = input.orderQuantity * (1 - input.defectShrinkagePct / 100);
   const rawCostPerOrderedUnit = totalShipmentCost / input.orderQuantity;
@@ -182,6 +232,62 @@ export function calculateLandedCost(rawInput) {
     }
   }
 
+  if (input.customsDutyRatePct >= 50) {
+    const dutyPerUnit = customsDutyTotal / sellableUnits;
+    const dutyShare = totalShipmentCost > 0 ? (customsDutyTotal / totalShipmentCost) * 100 : 0;
+    warnings.push({
+      code: 'HIGH_TARIFF_EXPOSURE',
+      severity: 'warning',
+      message: `High stacked tariff (${input.customsDutyRatePct}%): customs duties add ${formatCurrency(dutyPerUnit, input.reportingCurrency)}/unit (${formatPercent(dutyShare, 1)} of total landed cost). Check the Tariff Stress-Test below for retail price recovery.`,
+    });
+  }
+
+  // Tariff Shock Stress-Test Matrix (0% to 145%+ stacked rates + current active rate)
+  const presetRates = [0, 10, 25, 54, 100, 145];
+  const mergedRates = [input.customsDutyRatePct];
+  for (const r of presetRates) {
+    if (Math.abs(r - input.customsDutyRatePct) > 0.05) {
+      mergedRates.push(r);
+    }
+  }
+  mergedRates.sort((a, b) => a - b);
+
+  const tariffStressRows = mergedRates.map((tariffRatePct) => {
+    const dutyTotal = customsValuationBase * (tariffRatePct / 100);
+    const shipmentTotal = totalExDuty + dutyTotal;
+    const landedPerUnit = shipmentTotal / sellableUnits;
+    const dutyPerUnit = dutyTotal / sellableUnits;
+    const deltaVsCurrentPerUnit = landedPerUnit - landedCostPerSellableUnit;
+    const grossMarginPct =
+      input.targetSellingPrice > 0
+        ? ((input.targetSellingPrice - landedPerUnit) / input.targetSellingPrice) * 100
+        : null;
+    const priceToKeepDollarProfit =
+      input.targetSellingPrice > 0 && grossProfitPreview !== null && grossProfitPreview > 0
+        ? landedPerUnit + grossProfitPreview
+        : null;
+    const isCurrent = Math.abs(tariffRatePct - input.customsDutyRatePct) <= 0.05;
+    let status = 'neutral';
+    if (grossMarginPct !== null) {
+      if (grossMarginPct <= 0) status = 'loss';
+      else if (grossMarginPct < 40) status = 'danger';
+      else if (grossMarginPct < 65) status = 'warn';
+      else status = 'safe';
+    }
+    return {
+      tariffRatePct,
+      dutyTotal,
+      dutyPerUnit,
+      shipmentTotal,
+      landedPerUnit,
+      deltaVsCurrentPerUnit,
+      grossMarginPct,
+      priceToKeepDollarProfit,
+      isCurrent,
+      status,
+    };
+  });
+
   return {
     valid: true,
     factorySubtotalSupplier,
@@ -199,6 +305,7 @@ export function calculateLandedCost(rawInput) {
     factoryUnitCostReporting,
     landedCostMultiplier,
     lineItems,
+    tariffStressRows,
     grossProfitPreview,
     grossMarginPreviewPct,
     warnings,

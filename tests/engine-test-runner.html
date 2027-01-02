@@ -24,7 +24,9 @@
   <script type="module">
     import {
       calculateRoasMargin,
+      compareChannelsForSku,
       calculateLandedCost,
+      SOURCING_PRESETS,
       simulateCashflowCcc,
       calculatePromoDiscount,
       formatCurrency,
@@ -114,6 +116,7 @@
               res.breakdown.outboundShipping +
               res.breakdown.returnHandlingCost +
               res.breakdown.channelFee +
+              (res.breakdown.affiliateFee || 0) +
               res.breakdown.paymentFee +
               res.breakdown.otherVariableCost;
             checkClose(sum, res.breakdown.totalVariableCost, 1e-9, 'breakdown reconciliation');
@@ -161,6 +164,33 @@
           });
         });
       }
+
+      record('[4-Channel Compare & Tariff Stress-Test] Invariants', () => {
+        const cmp = compareChannelsForSku({
+          presetId: 'shopify',
+          sellingPrice: 49.99,
+          landedUnitCost: 12.75,
+          returnRatePct: 5,
+          adInputMode: 'roas',
+          currentRoas: 2.5,
+        });
+        assertNoNaNOrInfinity(cmp);
+        if (cmp.length !== 4) throw new Error(`Expected 4 channels, got ${cmp.length}`);
+        const tt = cmp.find((c) => c.id === 'tiktok_shop');
+        if (!tt || tt.affiliateCommissionPct !== 15) throw new Error('TikTok Shop 15% affiliate missing');
+        if (!cmp.some((c) => c.isBest)) throw new Error('Expected one best channel');
+
+        const shock = calculateLandedCost(SOURCING_PRESETS.china_tariff_shock);
+        assertNoNaNOrInfinity(shock);
+        if (!shock.valid || !Array.isArray(shock.tariffStressRows) || shock.tariffStressRows.length < 6) {
+          throw new Error('Missing tariffStressRows');
+        }
+        for (let i = 1; i < shock.tariffStressRows.length; i += 1) {
+          if (shock.tariffStressRows[i].landedPerUnit < shock.tariffStressRows[i - 1].landedPerUnit) {
+            throw new Error('Tariff stress rows not monotonically increasing');
+          }
+        }
+      });
 
       record('[Currency & Presets] Formatting & preset invariants', () => {
         if (formatCurrency(1234.5, 'USD') !== '$1,234.50') throw new Error('USD format failed');

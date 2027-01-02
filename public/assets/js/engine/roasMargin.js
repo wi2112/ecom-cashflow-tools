@@ -4,6 +4,7 @@
  */
 
 import { formatCurrency, isFiniteNumber, normalizeCurrencyCode } from './currency.js';
+import { CHANNEL_PRESETS, COMPARABLE_CHANNEL_IDS } from './presets.js';
 
 export const DEFAULT_ROAS_SCENARIO = Object.freeze({
   reportingCurrency: 'USD',
@@ -12,6 +13,7 @@ export const DEFAULT_ROAS_SCENARIO = Object.freeze({
   landedUnitCost: 12.75,
   shippingFulfillmentCost: 6.50,
   channelFeePct: 0,
+  affiliateCommissionPct: 0,
   paymentFeePct: 2.9,
   paymentFixedFee: 0.30,
   otherVariableCost: 0.75,
@@ -58,6 +60,14 @@ function validateInput(input) {
       severity: 'error',
       field: 'channelFeePct',
       message: 'Channel referral fee must be between 0% and 99.99%.',
+    });
+  }
+  if (!isFiniteNumber(input.affiliateCommissionPct) || input.affiliateCommissionPct < 0 || input.affiliateCommissionPct >= 100) {
+    warnings.push({
+      code: 'INVALID_INPUT',
+      severity: 'error',
+      field: 'affiliateCommissionPct',
+      message: 'Creator / Affiliate commission must be between 0% and 99.99%.',
     });
   }
   if (!isFiniteNumber(input.paymentFeePct) || input.paymentFeePct < 0 || input.paymentFeePct >= 100) {
@@ -153,6 +163,7 @@ export function calculateRoasMargin(rawInput) {
   const outboundShipping = input.shippingFulfillmentCost;
   const returnHandlingCost = r * returnShipCost;
   const channelFee = netRevenue * (input.channelFeePct / 100);
+  const affiliateFee = netRevenue * (input.affiliateCommissionPct / 100);
   const grossPaymentFee = price * (input.paymentFeePct / 100) + input.paymentFixedFee;
   const paymentFee = nonRefundablePayFee ? grossPaymentFee : grossPaymentFee * (1 - r);
   const otherVariableCost = input.otherVariableCost;
@@ -162,6 +173,7 @@ export function calculateRoasMargin(rawInput) {
     outboundShipping +
     returnHandlingCost +
     channelFee +
+    affiliateFee +
     paymentFee +
     otherVariableCost;
 
@@ -253,6 +265,7 @@ export function calculateRoasMargin(rawInput) {
     outboundShipping,
     returnHandlingCost,
     channelFee,
+    affiliateFee,
     paymentFee,
     otherVariableCost,
     totalVariableCost,
@@ -278,4 +291,68 @@ export function calculateRoasMargin(rawInput) {
     sensitivityRows,
     warnings,
   };
+}
+
+/**
+ * Compare the exact same SKU side-by-side across Shopify, Amazon FBA, Etsy, and TikTok Shop US.
+ * Keeps the user's edited channel/affiliate/shipping inputs for the currently selected preset so
+ * the active row reconciles identically with the primary dashboard.
+ */
+export function compareChannelsForSku(rawInput) {
+  const base = { ...DEFAULT_ROAS_SCENARIO, ...rawInput };
+  const rows = COMPARABLE_CHANNEL_IDS.map((id) => {
+    const preset = CHANNEL_PRESETS[id];
+    const isActive = base.presetId === id;
+    const channelInput = isActive
+      ? { ...base, presetId: id }
+      : {
+          ...base,
+          presetId: id,
+          channelFeePct: preset.channelFeePct,
+          affiliateCommissionPct: preset.affiliateCommissionPct,
+          paymentFeePct: preset.paymentFeePct,
+          paymentFixedFee: preset.paymentFixedFee,
+          shippingFulfillmentCost: preset.defaultShippingCost,
+        };
+    const res = calculateRoasMargin(channelInput);
+    const totalFeePct = channelInput.channelFeePct + channelInput.affiliateCommissionPct + channelInput.paymentFeePct;
+    return {
+      id,
+      label: preset.shortLabel || preset.label,
+      fullLabel: preset.label,
+      isActive,
+      channelFeePct: channelInput.channelFeePct,
+      affiliateCommissionPct: channelInput.affiliateCommissionPct,
+      paymentFeePct: channelInput.paymentFeePct,
+      shippingFulfillmentCost: channelInput.shippingFulfillmentCost,
+      totalFeePct,
+      valid: res.valid,
+      contributionMargin: res.contributionMargin,
+      breakEvenRoas: res.breakEvenRoas,
+      breakEvenCpa: res.breakEvenCpa,
+      netProfitPerOrder: res.netProfitPerOrder,
+      netMarginPctOfNet: res.netMarginPctOfNet,
+      isProfitableBeforeAds: res.isProfitableBeforeAds,
+      isBest: false,
+    };
+  });
+
+  const validRows = rows.filter((r) => r.valid);
+  if (validRows.length > 0) {
+    const score = (r) => (r.netProfitPerOrder !== null ? r.netProfitPerOrder : r.contributionMargin);
+    let maxScore = -Infinity;
+    for (const r of validRows) {
+      const s = score(r);
+      if (s !== null && s > maxScore) maxScore = s;
+    }
+    if (maxScore > 0) {
+      for (const r of validRows) {
+        if (Math.abs(score(r) - maxScore) < 0.005) {
+          r.isBest = true;
+        }
+      }
+    }
+  }
+
+  return rows;
 }

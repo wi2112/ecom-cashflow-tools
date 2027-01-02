@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Import Landed Cost Calculator per SKU (FOB &amp; CIF Duties, Freight, 3PL, Manual FX)</title>
-  <meta name="description" content="Calculate true landed cost per sellable SKU including factory unit price, manual CNY/EUR FX conversion, ocean/air freight, insurance, FOB or CIF customs tariffs, brokerage, 3PL receiving, and defect rate.">
+  <title>Import Landed Cost &amp; Tariff Shock Calculator (0–300% Duties, FOB/CIF, Manual FX)</title>
+  <meta name="description" content="Calculate true landed cost per sellable SKU with stacked tariffs up to 300% (Section 301 &amp; reciprocal), China vs. Vietnam stress-test, FOB/CIF duty toggle, manual CNY/EUR FX, freight, 3PL receiving, and retail price recovery.">
   <link rel="canonical" href="https://wi2112.github.io/ecom-cashflow-tools/import-landed-cost/">
   <meta property="og:title" content="Import Landed Cost Calculator for Global E-Commerce Importers">
   <meta property="og:description" content="Compute exact per-SKU landed cost across factory, freight, insurance, FOB/CIF tariffs, 3PL receiving, and shrinkage—then carry it directly into Break-Even ROAS.">
@@ -104,14 +104,14 @@
 
   <main class="container">
     <section class="page-hero">
-      <span class="eyebrow">Tool 02 · Sourcing &amp; Inventory Valuation</span>
-      <h1>Import Landed Cost Calculator (Per SKU)</h1>
-      <p>Roll factory unit cost, manual supplier FX, ocean or air freight, insurance, FOB/CIF tariffs, brokerage, 3PL receiving, and defect shrinkage into one exact cost per sellable unit.</p>
+      <span class="eyebrow">Tool 02 · Sourcing, Tariffs &amp; Inventory Valuation</span>
+      <h1>Import Landed Cost &amp; Tariff Shock Calculator</h1>
+      <p>Roll factory unit cost, manual supplier FX, ocean/air freight, stacked customs tariffs (0–300%), brokerage, 3PL receiving, and defect shrinkage into one exact cost per sellable unit—and stress-test how tariff spikes change your required retail price.</p>
       <div class="privacy-pill-row">
         <span class="pill pill-brand">100% Client-Side</span>
-        <span class="pill">FOB (US) &amp; CIF (EU/UK) Modes</span>
-        <span class="pill">Manual CNY/EUR FX Converter</span>
-        <span class="pill">1-Click Handoff to ROAS</span>
+        <span class="pill">0–300% Stacked Tariffs</span>
+        <span class="pill">FOB (US) &amp; CIF (EU/UK)</span>
+        <span class="pill">Tariff Price-Recovery Matrix</span>
       </div>
     </section>
 
@@ -123,6 +123,13 @@
         </div>
 
         <form id="landed-form" novalidate>
+          <p class="form-section-title">Quick Real-World Sourcing Scenarios</p>
+          <div class="quick-presets" role="group" aria-label="Quick sourcing scenarios">
+            <button type="button" class="preset-chip" data-sourcing-preset="china_standard">China Standard (25%)</button>
+            <button type="button" class="preset-chip" data-sourcing-preset="china_tariff_shock">China Tariff Shock (145%)</button>
+            <button type="button" class="preset-chip" data-sourcing-preset="vietnam_shift">Vietnam / SEA Shift (10%)</button>
+          </div>
+
           <p class="form-section-title">1. Purchase Order &amp; Factory Pricing</p>
           <div class="field-grid two-col">
             <div class="field">
@@ -207,11 +214,12 @@
           <p class="form-section-title">3. Customs Duties, Brokerage &amp; 3PL Receiving</p>
           <div class="field-grid two-col">
             <div class="field">
-              <label for="lc-duty">Customs Duty / Tariff Rate</label>
+              <label for="lc-duty">Customs Duty / Stacked Tariff Rate</label>
               <div class="input-group">
-                <input id="lc-duty" name="customsDutyRatePct" type="number" min="0" max="100" step="0.1" inputmode="decimal">
+                <input id="lc-duty" name="customsDutyRatePct" type="number" min="0" max="300" step="0.5" inputmode="decimal">
                 <span class="input-addon suffix">%</span>
               </div>
+              <span class="field-hint">Supports 0%–300% stacked MFN + Section 301 + reciprocal tariffs.</span>
             </div>
             <div class="field">
               <label for="lc-broker">Brokerage, Port, ISF &amp; Drayage</label>
@@ -309,6 +317,30 @@
                 </tr>
               </thead>
               <tbody id="landed-breakdown-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div class="section-header-row">
+            <div>
+              <h3>Tariff Shock Stress-Test &amp; Retail Price Recovery</h3>
+              <p class="section-sub">See how stacked duty jumps (0% to 145%) hit landed cost and the exact retail price needed to hold your current gross profit per unit.</p>
+            </div>
+            <button id="btn-copy-tariff" class="btn btn-ghost" type="button">Copy Table</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table table-compact">
+              <thead>
+                <tr>
+                  <th>Tariff</th>
+                  <th class="num">Duty / Unit</th>
+                  <th class="num">Landed / Unit</th>
+                  <th class="num">Gross %</th>
+                  <th class="num">Hold $ Price</th>
+                </tr>
+              </thead>
+              <tbody id="tariff-stress-body"></tbody>
             </table>
           </div>
         </div>

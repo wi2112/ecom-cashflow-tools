@@ -6,6 +6,7 @@
 
 import {
   DEFAULT_LANDED_COST_SCENARIO,
+  SOURCING_PRESETS,
   calculateLandedCost,
   formatCurrency,
   formatForeignCurrency,
@@ -205,6 +206,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ].forEach((id) => setText(id, '—'));
       document.getElementById('landed-chart').innerHTML = '';
       document.getElementById('landed-breakdown-body').innerHTML = '';
+      const stressBody = document.getElementById('tariff-stress-body');
+      if (stressBody) stressBody.innerHTML = '';
       return;
     }
 
@@ -406,6 +409,46 @@ document.addEventListener('DOMContentLoaded', () => {
       </tr>`;
 
     document.getElementById('landed-breakdown-body').innerHTML = rowsHtml + totalRow;
+
+    // Tariff Shock Stress-Test Matrix
+    const stressBody = document.getElementById('tariff-stress-body');
+    if (stressBody && Array.isArray(res.tariffStressRows)) {
+      stressBody.innerHTML = res.tariffStressRows
+        .map((row) => {
+          const rowCls = row.isCurrent
+            ? 'row-breakeven'
+            : row.status === 'loss' || row.status === 'danger'
+              ? 'row-loss'
+              : row.status === 'safe'
+                ? 'row-profit'
+                : '';
+          const tag = row.isCurrent ? ' <span class="badge badge-even">Current</span>' : '';
+          const gmText =
+            row.grossMarginPct !== null
+              ? formatPercent(row.grossMarginPct, 1)
+              : '—';
+          let priceText = '—';
+          if (row.priceToKeepDollarProfit !== null) {
+            const diff = row.deltaVsCurrentPerUnit;
+            const diffNote =
+              Math.abs(diff) < 0.005
+                ? ' (Baseline)'
+                : ` (${formatCurrency(diff, currencyCode, { showPlus: true })})`;
+            priceText = `<strong>${formatCurrency(row.priceToKeepDollarProfit, currencyCode)}</strong><span class="cell-sub">${diffNote}</span>`;
+          } else if (state.targetSellingPrice > 0) {
+            priceText = '<span class="badge badge-loss">Raise Price</span>';
+          }
+          return `
+            <tr class="${rowCls}">
+              <td><strong>${formatPercent(row.tariffRatePct, row.tariffRatePct % 1 === 0 ? 0 : 1)}</strong>${tag}</td>
+              <td class="num">${formatCurrency(row.dutyPerUnit, currencyCode)}</td>
+              <td class="num"><strong>${formatCurrency(row.landedPerUnit, currencyCode)}</strong></td>
+              <td class="num">${gmText}</td>
+              <td class="num">${priceText}</td>
+            </tr>`;
+        })
+        .join('');
+    }
   }
 
   // Event bindings
@@ -434,6 +477,56 @@ document.addEventListener('DOMContentLoaded', () => {
       saveToolState(TOOL_KEY, state);
       recalculate();
     });
+  });
+
+  // Quick real-world sourcing presets (China 25% / China 145% Tariff Shock / Vietnam 10%)
+  document.querySelectorAll('[data-sourcing-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = SOURCING_PRESETS[btn.dataset.sourcingPreset];
+      if (!preset) return;
+      state = {
+        ...state,
+        useSupplierFx: false,
+        orderQuantity: preset.orderQuantity,
+        factoryUnitCost: preset.factoryUnitCost,
+        originInspectionFees: preset.originInspectionFees,
+        freightMode: preset.freightMode,
+        internationalFreight: preset.internationalFreight,
+        cargoInsurance: preset.cargoInsurance,
+        customsDutyRatePct: preset.customsDutyRatePct,
+        customsBrokeragePortFees: preset.customsBrokeragePortFees,
+        domestic3plReceivingFees: preset.domestic3plReceivingFees,
+        defectShrinkagePct: preset.defectShrinkagePct,
+        targetSellingPrice: preset.targetSellingPrice,
+      };
+      syncFormFromState();
+      saveToolState(TOOL_KEY, state);
+      recalculate();
+      showToast(`Loaded "${preset.label}" scenario.`);
+    });
+  });
+
+  // Copy Tariff Stress-Test table cleanly for Slack/WhatsApp/X
+  document.getElementById('btn-copy-tariff')?.addEventListener('click', async () => {
+    if (!lastResult || !lastResult.valid || !lastResult.tariffStressRows) return;
+    const lines = [
+      `Factory Unit Cost: ${formatCurrency(lastResult.factoryUnitCostReporting, currencyCode)} | Qty: ${formatNumber(state.orderQuantity, 0)} (${lastResult.effectiveDutyBase} basis)`,
+      ...(state.targetSellingPrice > 0
+        ? [`Current Retail Price: ${formatCurrency(state.targetSellingPrice, currencyCode)}`]
+        : []),
+      '',
+      ...lastResult.tariffStressRows.map((r) => {
+        const tag = r.isCurrent ? ' [Current]' : '';
+        const gm = r.grossMarginPct !== null ? ` | GM: ${formatPercent(r.grossMarginPct, 1)}` : '';
+        const rec =
+          r.priceToKeepDollarProfit !== null
+            ? ` | Hold $ Profit Price: ${formatCurrency(r.priceToKeepDollarProfit, currencyCode)}`
+            : '';
+        return `• ${formatPercent(r.tariffRatePct, 0)} Duty${tag}: Landed ${formatCurrency(r.landedPerUnit, currencyCode)}/unit${gm}${rec}`;
+      }),
+    ];
+    const { ok } = await copySummaryText('Tariff Shock Stress-Test (Landed Cost)', lines);
+    showToast(ok ? 'Tariff Stress-Test table copied!' : 'Could not copy automatically.');
   });
 
   // One-click private cross-tool handoffs (FR-020)

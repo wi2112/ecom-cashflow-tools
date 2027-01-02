@@ -42,11 +42,12 @@ def oracle_roas(inp: dict) -> dict:
     out_ship = D(inp.get("shippingFulfillmentCost", 0))
     ret_handling = r * ret_ship
     ch_fee = net_rev * (D(inp.get("channelFeePct", 0)) / D(100))
+    aff_fee = net_rev * (D(inp.get("affiliateCommissionPct", 0)) / D(100))
     gross_pay_fee = p * (D(inp.get("paymentFeePct", 0)) / D(100)) + D(inp.get("paymentFixedFee", 0))
     pay_fee = gross_pay_fee if non_ref_pay else gross_pay_fee * (D(1) - r)
     other = D(inp.get("otherVariableCost", 0))
 
-    total_var = eff_cogs + out_ship + ret_handling + ch_fee + pay_fee + other
+    total_var = eff_cogs + out_ship + ret_handling + ch_fee + aff_fee + pay_fee + other
     cm = net_rev - total_var
     profitable = cm > 0
     be_cpa = cm if profitable else None
@@ -80,9 +81,10 @@ def oracle_roas(inp: dict) -> dict:
 def oracle_landed(inp: dict) -> dict:
     qty = D(inp.get("orderQuantity", 0))
     defect = D(inp.get("defectShrinkagePct", 0))
+    duty_rate = D(inp.get("customsDutyRatePct", 0))
     use_fx = bool(inp.get("useSupplierFx", False))
     fx = D(inp.get("exchangeRate", 1)) if use_fx else D(1)
-    if qty < 1 or defect < 0 or defect >= 100 or (use_fx and fx <= 0):
+    if qty < 1 or defect < 0 or defect >= 100 or duty_rate < 0 or duty_rate > 300 or (use_fx and fx <= 0):
         return {"valid": False, "warnings": ["INVALID_INPUT"]}
 
     factory_unit = D(inp.get("factoryUnitCost", 0)) / fx
@@ -112,6 +114,8 @@ def oracle_landed(inp: dict) -> dict:
     warnings = []
     if target > 0 and target <= landed_per:
         warnings.append("TARGET_PRICE_BELOW_COST")
+    if duty_rate >= 50:
+        warnings.append("HIGH_TARIFF_EXPOSURE")
 
     return {
         "valid": True,

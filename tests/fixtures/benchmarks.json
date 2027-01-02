@@ -86,6 +86,35 @@
       }
     },
     {
+      "name": "TikTok Shop US with 6% referral + 15% creator affiliate commission (phantom profit alert at 2.5x ROAS)",
+      "input": {
+        "presetId": "tiktok_shop",
+        "sellingPrice": 50,
+        "landedUnitCost": 10,
+        "shippingFulfillmentCost": 6,
+        "channelFeePct": 6,
+        "affiliateCommissionPct": 15,
+        "paymentFeePct": 0,
+        "paymentFixedFee": 0,
+        "otherVariableCost": 1,
+        "returnRatePct": 10,
+        "advancedEnabled": false,
+        "adInputMode": "roas",
+        "currentRoas": 2.5
+      },
+      "expected": {
+        "valid": true,
+        "netRevenue": 45.00,
+        "totalVariableCost": 25.45,
+        "contributionMargin": 19.55,
+        "breakEvenCpa": 19.55,
+        "breakEvenRoas": 2.56,
+        "netProfitPerOrder": -0.45,
+        "netMarginPctOfNet": -1.00,
+        "isProfitableBeforeAds": true
+      }
+    },
+    {
       "name": "Boundary invalid input (100% return rate rejected cleanly)",
       "input": {
         "sellingPrice": 40,
@@ -183,6 +212,50 @@
         "sellableUnits": 95,
         "landedCostPerSellableUnit": 35.79,
         "requiredWarningCode": "TARGET_PRICE_BELOW_COST"
+      }
+    },
+    {
+      "name": "China stacked tariff shock (145% US FOB duty with 2% defects)",
+      "input": {
+        "reportingCurrency": "USD",
+        "useSupplierFx": false,
+        "orderQuantity": 1000,
+        "factoryUnitCost": 8.50,
+        "originInspectionFees": 350,
+        "freightMode": "ocean",
+        "internationalFreight": 1850,
+        "cargoInsurance": 150,
+        "advancedEnabled": false,
+        "dutyBase": "FOB",
+        "customsDutyRatePct": 145,
+        "customsBrokeragePortFees": 550,
+        "domestic3plReceivingFees": 600,
+        "defectShrinkagePct": 2,
+        "targetSellingPrice": 49.99
+      },
+      "expected": {
+        "valid": true,
+        "effectiveDutyBase": "FOB",
+        "customsValuationBase": 8850.00,
+        "customsDutyTotal": 12832.50,
+        "totalShipmentCost": 24832.50,
+        "sellableUnits": 980,
+        "landedCostPerSellableUnit": 25.34,
+        "landedCostMultiplier": 2.98,
+        "grossMarginPreviewPct": 49.31,
+        "requiredWarningCode": "HIGH_TARIFF_EXPOSURE"
+      }
+    },
+    {
+      "name": "Boundary invalid input (duty above 300% rejected cleanly)",
+      "input": {
+        "orderQuantity": 500,
+        "factoryUnitCost": 8,
+        "customsDutyRatePct": 350
+      },
+      "expected": {
+        "valid": false,
+        "requiredWarningCode": "INVALID_INPUT"
       }
     },
     {
